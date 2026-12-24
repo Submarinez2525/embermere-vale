@@ -1401,5 +1401,5 @@ window.__game = {
   saveGame, loadGame, freshState, enemies, npcActors, interactables, pickups,
   setStage(n) { S.mainStage = n; UI.refreshHud(S); },
   killAll(type) { enemies.filter(e => e.type === type && !e.dead).forEach(e => killEnemy(e)); },
-  version: 'embermere-1.1-nav-combat-visual', renderer, scene,
+  version: 'embermere-1.2-gemini-living-world', renderer, scene,
 };
