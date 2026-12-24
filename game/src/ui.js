@@ -69,34 +69,49 @@ const UI = {
     for (let r = 0; r < 3; r++) for (const n of names) html += '<span>' + n + '</span>';
     $('compassStrip').innerHTML = html;
   },
-  updateCompass(headingRad, objectiveBearing) {
-    // headingRad: 0 = north (-z), clockwise. Strip repeats every 480px.
-    const deg = ((headingRad * 180 / Math.PI) % 360 + 360) % 360;
+  updateCompass(bearingRad, objectiveBearingRad) {
+    // bearingRad: 0 = north (-z), clockwise (east = +90deg). Strip repeats 480px.
+    const deg = ((bearingRad * 180 / Math.PI) % 360 + 360) % 360;
     const px = 480 + deg / 360 * 480;
     const wrap = $('compass').clientWidth;
     $('compassStrip').style.transform = 'translateX(' + (wrap / 2 - px) + 'px)';
+    const tick = $('compassObj');
+    if (tick) {
+      if (objectiveBearingRad === null || objectiveBearingRad === undefined) tick.style.display = 'none';
+      else {
+        let rel = ((objectiveBearingRad - bearingRad) * 180 / Math.PI % 360 + 540) % 360 - 180;
+        const half = wrap / 2 - 14;
+        tick.style.display = 'block';
+        tick.style.left = (wrap / 2 + clamp(rel / 90, -1, 1) * half) + 'px';
+        tick.style.opacity = Math.abs(rel) > 100 ? 0.35 : 1;
+      }
+    }
   },
 };
 // Map painting shared by minimap + big map. World [-260,260] -> canvas.
 function paintMap(ctx, size, S, opts) {
   opts = opts || {};
-  const scale = size / (WORLD_SIZE + 40);
-  const px = x => (x + WORLD_SIZE / 2 + 20) * scale;
-  const pz = z => (z + WORLD_SIZE / 2 + 20) * scale;
+  // Zoomed minimap: north-up window centred on the player (opts.view = metres across).
+  const view = opts.view || (WORLD_SIZE + 40);
+  const scale = size / view;
+  const cx = opts.view ? S.x : 0, cz = opts.view ? S.z : 0;
+  const px = x => (x - cx) * scale + size / 2;
+  const pz = z => (z - cz) * scale + size / 2;
   // Terrain blocks sampled from the same height/biome functions as the 3D world.
-  const cell = opts.detailed ? 26 : 15;
-  const step = (WORLD_SIZE + 40) / cell;
+  const cell = opts.detailed ? 26 : 18;
+  const step = view / cell;
   for (let i = 0; i < cell; i++) for (let j = 0; j < cell; j++) {
-    const x = -WORLD_SIZE / 2 - 20 + (i + 0.5) * step;
-    const z = -WORLD_SIZE / 2 - 20 + (j + 0.5) * step;
+    const x = cx - view / 2 + (i + 0.5) * step;
+    const z = cz - view / 2 + (j + 0.5) * step;
     const h = heightAt(x, z);
-    let col = '#' + BIOME_COLORS[biomeAt(x, z, h)].getHexString();
+    const bc = BIOME_COLORS[biomeAt(x, z, h)].clone(); if (opts.view) bc.offsetHSL(0, -0.05, 0.13);
+    let col = '#' + bc.getHexString();
     if (h < WATER_Y && dist2(x, z, 150, 48) < 88) col = '#2e7fb8';
     ctx.fillStyle = col;
     ctx.fillRect(i * size / cell, j * size / cell, size / cell + 1, size / cell + 1);
   }
   // Roads.
-  ctx.strokeStyle = 'rgba(240,220,170,0.9)'; ctx.lineWidth = Math.max(2, size / 190);
+  ctx.strokeStyle = 'rgba(240,220,170,0.95)'; ctx.lineWidth = Math.max(2, size / (opts.view ? 40 : 190));
   ctx.lineCap = 'round';
   for (const road of ROADS) {
     ctx.beginPath();
@@ -106,15 +121,20 @@ function paintMap(ctx, size, S, opts) {
   // Golden route to the current objective.
   const q = MAIN_QUESTS[S.mainStage];
   if (q && q.target && opts.route !== false) {
-    ctx.strokeStyle = '#ffd76e'; ctx.lineWidth = Math.max(2.5, size / 150);
+    ctx.strokeStyle = '#ffd76e'; ctx.lineWidth = Math.max(2.5, size / (opts.view ? 34 : 150));
     ctx.setLineDash([size / 55, size / 70]);
     ctx.beginPath(); ctx.moveTo(px(S.x), pz(S.z));
     // Route via nearest road nodes for a believable path.
     const via = nearestRoadPoint(q.target.x, q.target.z);
     ctx.quadraticCurveTo(px((S.x + q.target.x) / 2 + 14), pz((S.z + q.target.z) / 2 - 10), px(q.target.x), pz(q.target.z));
     ctx.stroke(); ctx.setLineDash([]);
-    // Objective diamond.
-    const ox = px(q.target.x), oz = pz(q.target.z), r = size / 42;
+    // Objective diamond (clamped to the rim on the zoomed minimap).
+    let ox = px(q.target.x), oz = pz(q.target.z);
+    const r = size / (opts.view ? 19 : 42);
+    if (opts.view) {
+      const dx = ox - size / 2, dz = oz - size / 2, dd = Math.hypot(dx, dz), maxR = size / 2 - r - 4;
+      if (dd > maxR) { ox = size / 2 + dx / dd * maxR; oz = size / 2 + dz / dd * maxR; }
+    }
     ctx.fillStyle = '#ffd76e'; ctx.strokeStyle = '#7a5210'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(ox, oz - r); ctx.lineTo(ox + r * 0.7, oz); ctx.lineTo(ox, oz + r); ctx.lineTo(ox - r * 0.7, oz);
     ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -158,9 +178,14 @@ function paintMap(ctx, size, S, opts) {
     ctx.fillStyle = '#fff'; ctx.font = 'bold ' + Math.round(size / 30) + 'px Georgia';
     ctx.textAlign = 'right'; ctx.fillText('N ↑', size - 12, size / 22);
   }
+  if (opts.view) {
+    ctx.fillStyle = '#fff8e6'; ctx.font = 'bold ' + Math.round(size / 9) + 'px Georgia';
+    ctx.textAlign = 'center'; ctx.shadowColor = '#000'; ctx.shadowBlur = 4;
+    ctx.fillText('N', size / 2, size / 11); ctx.shadowBlur = 0;
+  }
   // Player arrow.
-  const ax = px(S.x), az = pz(S.z), ar = size / 40;
-  ctx.save(); ctx.translate(ax, az); ctx.rotate(S.heading);
+  const ax = px(S.x), az = pz(S.z), ar = size / (opts.view ? 13 : 40);
+  ctx.save(); ctx.translate(ax, az); ctx.rotate(Math.atan2(Math.sin(S.heading), -Math.cos(S.heading)));
   ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#7a5210'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(0, -ar); ctx.lineTo(ar * 0.62, ar * 0.8); ctx.lineTo(0, ar * 0.35); ctx.lineTo(-ar * 0.62, ar * 0.8);
   ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();

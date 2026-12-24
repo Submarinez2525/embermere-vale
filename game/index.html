@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Embermere Vale — Open World</title>
+<!-- embermere-1.1-nav-combat-visual -->
 <style>
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
   html,body{width:100%;height:100%;overflow:hidden;background:#0b1622;font-family:Georgia,'Times New Roman',serif;color:#f3e9d2}
@@ -29,6 +30,9 @@
   #compassStrip{position:absolute;top:0;left:0;height:100%;white-space:nowrap;font-size:15px;line-height:30px;color:#ffe2a8}
   #compassStrip span{display:inline-block;width:60px;text-align:center}
   #compassNeedle{position:absolute;top:0;left:50%;width:2px;height:100%;background:#ffcf6e}
+  #compassObj{position:absolute;top:2px;width:14px;height:14px;margin-left:-7px;color:#ffd76e;font-size:13px;line-height:14px;text-align:center;text-shadow:0 0 6px #ffb03a;display:none}
+  #qarrow{display:inline-block;color:#ffd76e;font-size:17px;transition:transform .12s linear}
+  #vignette{position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,transparent 58%,rgba(8,14,20,.42) 100%)}
   #minimapWrap{position:absolute;left:12px;bottom:12px;width:168px;height:168px;border-radius:50%;overflow:hidden;border:3px solid rgba(255,214,140,.65);box-shadow:0 4px 18px rgba(0,0,0,.55);background:#20301f}
   #minimap{width:100%;height:100%}
   #zoneLabel{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);text-align:center;opacity:0;transition:opacity .6s;text-shadow:0 2px 10px #000}
@@ -76,7 +80,7 @@
   .ach{display:flex;gap:12px;align-items:center;padding:7px 4px;border-bottom:1px solid rgba(255,255,255,.08);font-size:15px}
   .ach .medal{font-size:24px;filter:grayscale(1);opacity:.4}
   .ach.got .medal{filter:none;opacity:1}
-  #bigmap{width:min(72vh,88vw);height:min(72vh,88vw);border:2px solid #c9a45c;border-radius:12px;display:block;margin:8px auto;background:#20301f}
+  #bigmap{width:min(60vh,88vw);height:min(60vh,88vw);border:2px solid #c9a45c;border-radius:12px;display:block;margin:8px auto;background:#20301f}
   .tabs{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:8px}
   .tab{cursor:pointer;background:rgba(255,255,255,.08);border:1px solid rgba(255,214,140,.4);color:#f3e9d2;border-radius:9px;padding:7px 15px;font-family:inherit;font-size:15px}
   .tab.sel{background:#8a5a17;color:#fff}
@@ -88,11 +92,14 @@
   body.touch #touch{display:block}
   #stick{position:absolute;left:22px;bottom:196px;width:118px;height:118px;border-radius:50%;background:rgba(255,255,255,.09);border:2px solid rgba(255,255,255,.35);pointer-events:auto}
   #stickKnob{position:absolute;left:50%;top:50%;width:50px;height:50px;border-radius:50%;background:rgba(255,207,110,.75);transform:translate(-50%,-50%)}
-  .tbtn{position:absolute;width:62px;height:62px;border-radius:50%;background:rgba(16,24,32,.68);border:2px solid rgba(255,214,140,.6);color:#ffe2a8;font-size:13px;pointer-events:auto;font-family:inherit}
-  #btnAtk{right:24px;bottom:210px;width:76px;height:76px;font-size:15px}
-  #btnJump{right:112px;bottom:172px}
-  #btnAct{right:30px;bottom:300px}
-  #btnMap{right:16px;bottom:392px;width:52px;height:52px}
+  .tbtn{position:absolute;width:56px;height:56px;border-radius:50%;background:rgba(16,24,32,.55);border:2px solid rgba(255,214,140,.55);color:#ffe2a8;font-size:11px;pointer-events:auto;font-family:inherit;backdrop-filter:blur(2px)}
+  .tbtn:active{background:rgba(255,176,58,.55)}
+  #btnAtk{right:20px;bottom:196px;width:74px;height:74px;font-size:14px;background:rgba(120,44,28,.6)}
+  #btnJump{right:106px;bottom:160px}
+  #btnDodge{right:104px;bottom:232px}
+  #btnAct{right:26px;bottom:284px}
+  #btnCam{right:96px;bottom:308px;width:48px;height:48px}
+  #btnMap{right:16px;bottom:356px;width:50px;height:50px}
   #btnMenu{left:16px;top:150px;width:52px;height:52px}
   @media (max-width:760px){
     #questbox{max-width:46vw;padding:7px 10px}#qtitle{font-size:15px}#qdesc{font-size:12px}
@@ -101,8 +108,8 @@
     #hotbar{display:none}#compass{display:none}
     #zoneLabel .zname{font-size:23px}
     .card{padding:16px}.card h1{font-size:25px}
-    #clockbox{bottom:auto;top:150px}
-    #btnMenu{top:312px}
+    #clockbox{bottom:auto;top:196px;right:12px;font-size:12px;padding:5px 9px}
+    #btnMenu{top:318px}
   }
   @media (max-height:500px){
     #questbox{max-width:290px;padding:6px 10px}#qtitle{font-size:15px}#qdesc{display:none}
@@ -110,10 +117,12 @@
     #minimapWrap{width:104px;height:104px}
     #compass{display:none}
     .tbtn{width:52px;height:52px;font-size:11px}
-    #btnAtk{width:64px;height:64px;bottom:96px;right:18px}
-    #btnJump{bottom:84px;right:94px}
-    #btnAct{bottom:172px;right:24px}
-    #btnMap{bottom:172px;right:88px;width:46px;height:46px}
+    #btnAtk{width:64px;height:64px;bottom:92px;right:16px}
+    #btnJump{bottom:80px;right:90px}
+    #btnDodge{bottom:152px;right:92px}
+    #btnAct{bottom:168px;right:20px}
+    #btnCam{bottom:228px;right:88px;width:44px;height:44px}
+    #btnMap{bottom:228px;right:24px;width:44px;height:44px}
     #btnMenu{top:auto;bottom:172px;left:14px;width:46px;height:46px}
     #stick{bottom:128px;left:130px;width:96px;height:96px}
     #clockbox{display:none}
@@ -124,6 +133,7 @@
 <body>
 <canvas id="gl"></canvas>
 
+<div id="vignette"></div>
 <div id="hud" class="hidden">
   <div id="topbar">
     <div id="pname"><b>Wren</b> · Lv <span id="plv">1</span> <span id="ptitle"></span></div>
@@ -132,12 +142,12 @@
     <div class="bar" style="height:6px"><i id="xpfill"></i></div>
     <div id="coins">◉ 40 &nbsp;·&nbsp; <span id="beaconCount">Beacons 0/5</span></div>
   </div>
-  <div id="compass"><div id="compassStrip"></div><div id="compassNeedle"></div></div>
+  <div id="compass"><div id="compassStrip"></div><div id="compassObj">◆</div><div id="compassNeedle"></div></div>
   <div id="questbox">
     <div class="qtag">◆ MAIN QUEST</div>
     <div id="qtitle">The Dimming Vale</div>
     <div id="qdesc">Speak with Elder Maren in Embermere village.</div>
-    <div id="qdist"></div>
+    <div id="qdist"></div><div><span id="qarrow">▲</span></div>
   </div>
   <div id="minimapWrap"><canvas id="minimap" width="336" height="336"></canvas></div>
   <div id="zoneLabel"><div class="zname"></div><div class="zsub"></div></div>
@@ -153,6 +163,8 @@
   <button class="tbtn" id="btnAtk">⚔<br>ATK</button>
   <button class="tbtn" id="btnJump">⤒<br>JUMP</button>
   <button class="tbtn" id="btnAct">✦<br>ACT</button>
+  <button class="tbtn" id="btnDodge">↷<br>DODGE</button>
+  <button class="tbtn" id="btnCam">◎<br>CAM</button>
   <button class="tbtn" id="btnMap">MAP</button>
   <button class="tbtn" id="btnMenu">☰</button>
 </div>

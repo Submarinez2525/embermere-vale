@@ -23,13 +23,15 @@ try { Object.assign(settings, JSON.parse(localStorage.getItem(SAVE_KEY + '-setti
 // ---------- three.js scene ----------
 const canvas = $('gl');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.toneMapping = THREE.NoToneMapping; // colours authored in sRGB hex
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xcfe0ea, 90, 430);
+scene.fog = new THREE.Fog(0xc4d9e8, 105, 460);
 const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 1400);
-const hemi = new THREE.HemisphereLight(0xbfdcff, 0x4a6b3e, 0.62); scene.add(hemi);
-const sunLight = new THREE.DirectionalLight(0xfff0d0, 1.25);
+const hemi = new THREE.HemisphereLight(0xcfe4ff, 0x51683e, 0.58); scene.add(hemi);
+const fill = new THREE.DirectionalLight(0xbcd6ff, 0.16); fill.position.set(-60, 40, -80); scene.add(fill);
+const sunLight = new THREE.DirectionalLight(0xffe2b0, 1.12);
 sunLight.castShadow = true;
 sunLight.shadow.mapSize.set(1536, 1536);
 sunLight.shadow.camera.left = -62; sunLight.shadow.camera.right = 62;
@@ -38,6 +40,23 @@ sunLight.shadow.camera.far = 420;
 scene.add(sunLight); scene.add(sunLight.target);
 const skyRefs = buildWorld(scene);
 const particles = new Particles(scene);
+// Sword slash arc: a bright crescent that sweeps with the blade.
+const slashMat = new THREE.MeshBasicMaterial({ color: 0x9fdcff, transparent: true, opacity: 0,
+  side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
+const slashGeo = new THREE.RingGeometry(1.35, 3.85, 26, 1, 0, 2.3); slashGeo.rotateX(-Math.PI / 2);
+const slashMesh = new THREE.Mesh(slashGeo, slashMat);
+slashMesh.visible = false; scene.add(slashMesh);
+const slashCoreMat = slashMat.clone(); slashCoreMat.color.set(0xffffff);
+const slashCoreGeo = new THREE.RingGeometry(3.05, 3.9, 26, 1, 0, 2.3); slashCoreGeo.rotateX(-Math.PI / 2);
+const slashCore = new THREE.Mesh(slashCoreGeo, slashCoreMat);
+slashCore.visible = false; scene.add(slashCore);
+// Objective beacon: golden pillar + floating diamond, visible across the vale.
+const objPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.7, 64, 12, 1, true),
+  new THREE.MeshBasicMaterial({ color: 0xffcf6e, transparent: true, opacity: 0.17, side: THREE.DoubleSide, depthWrite: false }));
+scene.add(objPillar);
+const objDiamond = new THREE.Mesh(new THREE.OctahedronGeometry(1.15),
+  new THREE.MeshBasicMaterial({ color: 0xffd76e }));
+scene.add(objDiamond);
 
 // ---------- actors ----------
 function blobShadow(r) {
@@ -46,7 +65,7 @@ function blobShadow(r) {
   m.rotation.x = -Math.PI / 2; m.position.y = 0.09;
   return m;
 }
-const player = makePerson({ color: 0x2e6b8a, skin: 0xe8b98d, hat: 'hair', cloak: 0xb8543a, sword: true, shield: true, bow: true });
+const player = makePerson({ color: 0x2e6b8a, skin: 0xe8b98d, hat: 'hair', cloak: 0x96402e, sword: true, shield: true, bow: true });
 player.add(blobShadow(0.85));
 scene.add(player);
 const horse = makeHorse(); horse.add(blobShadow(1.7)); scene.add(horse);
@@ -105,8 +124,8 @@ const motes = new Particles(scene, 260);
 
 // ---------- runtime (non-saved) ----------
 const R = {
-  playing: false, paused: false, vy: 0, grounded: true, camYaw: Math.PI, camPitch: 0.34, camDist: 13,
-  keys: {}, swingT: 0, swingCd: 0, bowCd: 0, rollT: 0, hurtT: 0, stepT: 0, gallopT: 0,
+  playing: false, paused: false, vy: 0, grounded: true, camYaw: Math.PI, camPitch: 0.34, camDist: 11,
+  keys: {}, swingT: 0, swingCd: 0, swingVariant: 0, pendingHit: 0, bowCd: 0, bowT: 0, rollT: 0, rollDx: 0, rollDz: 1, hurtT: 0, stepT: 0, gallopT: 0, camTargetYaw: null,
   walkPhase: 0, speedNow: 0, nearInteract: null, dialogNpc: null, fishing: null,
   weatherT: 50, saveT: 20, zoneId: null, rain: null, snow: null, shake: 0, bossActive: false,
   swimT: 0, nightOwlArmed: false, menuTab: 'map', shopNpc: null, lastHpShown: 100,
@@ -358,19 +377,25 @@ function renderMenu() {
     body.innerHTML = '<canvas id="bigmap" width="720" height="720"></canvas>' +
       '<p style="text-align:center">Golden dashes route to <b>' +
       (MAIN_QUESTS[S.mainStage].target ? MAIN_QUESTS[S.mainStage].target.label : '—') +
-      '</b>. Click a lit 🔥 beacon to fast-travel.</p>';
+      '</b>. Tap a lit 🔥 beacon (map or button) to fast-travel.</p>' +
+      '<div class="rowbtns">' + BEACONS.filter(b => S.beaconsLit.includes(b.id))
+        .map(b => '<button class="btn ghost" data-ft="' + b.id + '">🔥 ' + b.name + '</button>').join('') + '</div>';
     const cv = $('bigmap');
     paintMap(cv.getContext('2d'), 720, S, { detailed: true });
+    const fastTravel = b => {
+      S.x = b.x + 7; S.z = b.z + 7; S.mounted = false; R.vy = 0; R.grounded = true;
+      S.heading = Math.atan2(b.x - S.x, b.z - S.z); R.camTargetYaw = S.heading;
+      toast('🔥 ' + b.name, 'You arrive with the dawn wind.');
+      Sfx.beacon(); closeMenu(); saveGame();
+    };
+    body.querySelectorAll('[data-ft]').forEach(btn => btn.onclick = () =>
+      fastTravel(BEACONS.find(b => b.id === btn.dataset.ft)));
     cv.onclick = ev => {
       const rect = cv.getBoundingClientRect();
       const wx = (ev.clientX - rect.left) / rect.width * (WORLD_SIZE + 40) - WORLD_SIZE / 2 - 20;
       const wz = (ev.clientY - rect.top) / rect.height * (WORLD_SIZE + 40) - WORLD_SIZE / 2 - 20;
       for (const b of BEACONS) {
-        if (S.beaconsLit.includes(b.id) && dist2(wx, wz, b.x, b.z) < 26) {
-          S.x = b.x + 7; S.z = b.z + 7; S.mounted = false;
-          toast('🔥 ' + b.name, 'You arrive with the dawn wind.');
-          Sfx.beacon(); closeMenu(); saveGame(); return;
-        }
+        if (S.beaconsLit.includes(b.id) && dist2(wx, wz, b.x, b.z) < 26) { fastTravel(b); return; }
       }
       toast('🗺 ' + nearestZone(wx, wz).name, 'Light its beacon to fast-travel there.');
     };
@@ -450,15 +475,20 @@ function useItem(id) {
 
 // ---------- interaction ----------
 function nearestInteractable() {
-  let best = null, bd = 1e9;
+  // Priority-weighted: a beacon/NPC in reach beats a stray herb at your feet,
+  // so the prompt never offers the wrong action in a crowded spot.
+  const bonus = { beacon: 3.2, npc: 1.6, chest: 1.2, campfire: 0.8, fish: 0.8, pickup: 0 };
+  let best = null, bs = 1e9;
   for (const it of interactables) {
     if (it.kind === 'pickup' && it.pickup.taken) continue;
     const d = dist2(S.x, S.z, it.x, it.z);
-    if (d < it.r && d < bd) { bd = d; best = it; }
+    const score = d - (bonus[it.kind] || 0);
+    if (d < it.r && score < bs) { bs = score; best = it; }
   }
   return best;
 }
 function interact() {
+  R.nearInteract = nearestInteractable();   // fresh at press time, never stale
   const it = R.nearInteract;
   if (!it) return;
   if (it.kind === 'npc') {
@@ -535,32 +565,40 @@ function fishingPress() {
 function swordDamage() { return 16 + S.level * 2 + (S.inv.sword2 ? 8 : 0); }
 function swingSword() {
   if (R.swingCd > 0 || R.paused || !R.playing || S.mounted) return;
-  R.swingCd = 0.42; R.swingT = 0.28; Sfx.swing();
-  let lock = null, lockD = 6.5;
+  R.swingCd = 0.44; R.swingT = 0.34; R.pendingHit = 0.13;
+  R.swingVariant = (R.swingVariant + 1) % 3;
+  Sfx.swing();
+  let lock = null, lockD = 7;
   for (const e of enemies) { if (!e.dead) { const d = dist2(S.x, S.z, e.x, e.z); if (d < lockD) { lockD = d; lock = e; } } }
-  if (lock) S.heading = Math.atan2(lock.x - S.x, lock.z - S.z);
+  // Attack where you look (or at the locked enemy) — never behind the camera.
+  S.heading = lock ? Math.atan2(lock.x - S.x, lock.z - S.z) : R.camYaw;
+  if (lock) R.camTargetYaw = S.heading;
+  // Small lunge into the swing.
+  S.x += Math.sin(S.heading) * 0.55; S.z += Math.cos(S.heading) * 0.55;
+}
+function resolveSwingHit() {
   const fx = Math.sin(S.heading), fz = Math.cos(S.heading);
   let hitAny = false;
   for (const e of enemies) {
     if (e.dead) continue;
     const dx = e.x - S.x, dz = e.z - S.z, d = Math.hypot(dx, dz);
-    const reach = 3.4 + e.def.scale * 0.9;
-    if (d < reach && (dx * fx + dz * fz) / (d || 1) > 0.25) {
-      hurtEnemy(e, swordDamage() * (0.85 + Math.random() * 0.4), dx, dz);
+    const reach = 3.9 + e.def.scale * 0.9;
+    if (d < reach && (dx * fx + dz * fz) / (d || 1) > 0.1) {
+      hurtEnemy(e, swordDamage() * (0.85 + Math.random() * 0.4) * (R.swingVariant === 2 ? 1.3 : 1), dx, dz);
       hitAny = true;
     }
   }
-  if (hitAny) { R.hitStop = Math.max(R.hitStop || 0, 0.045); R.combo = (R.combo || 0) + 1; R.comboT = 2.6; if (R.combo % 6 === 0) toast('⚔️ ' + R.combo + '-hit combo!', 'The vale cheers you on'); gainXp(1); }
-  if (!hitAny) particles.burst(S.x + fx * 2, playerY() + 1.8, S.z + fz * 2, 0xffffff, 4, 1.6, 1, 0.3);
+  if (hitAny) { R.hitStop = Math.max(R.hitStop || 0, 0.05); R.shake = Math.max(R.shake, 0.12); R.combo = (R.combo || 0) + 1; R.comboT = 2.6; if (R.combo % 6 === 0) toast('⚔️ ' + R.combo + '-hit combo!', 'The vale cheers you on'); gainXp(1); }
 }
 function shootBow() {
   if (!S.hasBow) { toast('🏹 No bow yet', 'Help Sella with the wolves in Pinewhisper Wood.'); Sfx.error(); return; }
   if (R.bowCd > 0 || R.paused || !R.playing) return;
   if (!(S.inv.arrow > 0)) { toast('🏹 No arrows', 'Buy arrows from Fenwick or Dain.'); Sfx.error(); return; }
-  S.inv.arrow--; R.bowCd = 0.55; Sfx.bow();
+  S.inv.arrow--; R.bowCd = 0.55; R.bowT = 0.38; S.heading = R.camYaw; Sfx.bow();
   const mesh = box(0.06, 0.06, 1.1, 0xd8c8a8, S.x, playerY() + 2.1, S.z);
   mesh.rotation.y = S.heading; scene.add(mesh);
-  arrows.push({ mesh, x: S.x, y: playerY() + 2.1, z: S.z, vx: Math.sin(S.heading) * 46, vz: Math.cos(S.heading) * 46, vy: 2.2, life: 2.2 });
+  arrows.push({ mesh, x: S.x, y: playerY() + 2.1, z: S.z, vx: Math.sin(S.heading) * 52, vz: Math.cos(S.heading) * 52, vy: 2.2, life: 2.2 });
+  particles.burst(S.x + Math.sin(S.heading) * 1.6, playerY() + 2.1, S.z + Math.cos(S.heading) * 1.6, 0xfff2c0, 6, 1.2, 0.6, 0.3);
   UI.refreshHud(S);
 }
 function hurtEnemy(e, dmg, dx, dz) {
@@ -659,6 +697,7 @@ addEventListener('keydown', e => {
   if (k === 'q') useItem('potion');
   if (k === 'f') toggleMount();
   if (k === 'r') dodgeRoll();
+  if (k === 'c') R.camTargetYaw = S.heading;
   if (k === 'm') openMenu('map');
   if (k === 'i') openMenu('inv');
   if (k === 'l') openMenu('journal');
@@ -692,8 +731,18 @@ addEventListener('pointerup', e => {
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('wheel', e => { R.camDist = clamp(R.camDist + Math.sign(e.deltaY) * 1.6, 7, 24); }, { passive: true });
 function dodgeRoll() {
-  if (R.rollT > 0 || S.mounted || S.stamina < 18) return;
+  if (R.rollT > 0 || S.mounted || S.stamina < 18 || R.paused || !R.playing) return;
+  const k = R.keys;
+  let ix = (k['d'] ? 1 : 0) - (k['a'] ? 1 : 0) + stick.x;
+  let iz = (k['s'] ? 1 : 0) - (k['w'] ? 1 : 0) + stick.y;
+  if (Math.hypot(ix, iz) > 0.2) {
+    const sin = Math.sin(R.camYaw), cos = Math.cos(R.camYaw);
+    R.rollDx = -iz * sin - ix * cos; R.rollDz = -iz * cos + ix * sin;
+    const l = Math.hypot(R.rollDx, R.rollDz) || 1; R.rollDx /= l; R.rollDz /= l;
+    S.heading = Math.atan2(R.rollDx, R.rollDz);
+  } else { R.rollDx = Math.sin(S.heading); R.rollDz = Math.cos(S.heading); }
   R.rollT = 0.42; S.stamina -= 18; Sfx.swing();
+  particles.burst(S.x, playerY() + 0.4, S.z, 0xd8c8a8, 10, 2, 1.4, 0.4);
 }
 function toggleMount() {
   if (S.mounted) {
@@ -732,6 +781,8 @@ function bindTouch() {
   tap('btnJump', () => { R.keys[' '] = true; setTimeout(() => R.keys[' '] = false, 140); });
   tap('btnAct', () => { if (!fishingPress()) interact(); });
   tap('btnMap', () => openMenu('map'));
+  const bd = $('btnDodge'); if (bd) tap('btnDodge', dodgeRoll);
+  const bc = $('btnCam'); if (bc) tap('btnCam', () => { R.camTargetYaw = S.heading; });
   tap('btnMenu', () => openMenu('journal'));
 }
 bindTouch();
@@ -818,22 +869,26 @@ function updatePlayer(dt) {
   if (R.rollT > 0) speed = 13;
   if (sprint && !S.mounted) S.stamina = Math.max(0, S.stamina - dt * 17);
   else S.stamina = Math.min(100, S.stamina + dt * (len > 0.1 ? 7 : 15));
-  // Camera-relative movement.
+  // Camera-relative movement. Forward = (sin,cos) of camYaw; screen-right
+  // is (-cos, sin). (The old formula mirrored left/right — "navigasi ngaco".)
   const sin = Math.sin(R.camYaw), cos = Math.cos(R.camYaw);
-  const mx = (ix * cos - iz * sin), mz = (-ix * sin - iz * cos);
-  const moving = len > 0.12;
+  let mx = (-iz * sin - ix * cos), mz = (-iz * cos + ix * sin);
+  const mag = Math.min(1, len);
+  if (len > 0.001) { const ml = Math.hypot(mx, mz) || 1; mx = mx / ml * mag; mz = mz / ml * mag; }
+  if (R.rollT > 0) { mx = R.rollDx; mz = R.rollDz; }
+  const moving = len > 0.12 || R.rollT > 0;
   if (moving) {
     const targetHeading = Math.atan2(mx, mz);
     let dh = targetHeading - S.heading;
     while (dh > Math.PI) dh -= Math.PI * 2;
     while (dh < -Math.PI) dh += Math.PI * 2;
-    S.heading += dh * Math.min(1, dt * 11);
+    S.heading += dh * Math.min(1, dt * 15);
     S.x += mx * speed * dt; S.z += mz * speed * dt;
     R.walkPhase += dt * speed * 0.62;
     R.stepT -= dt * speed;
     if (R.stepT <= 0) { R.stepT = S.mounted ? 7.5 : 3.4; if (S.mounted) Sfx.gallop(); else if (!inWater) Sfx.step(); }
   }
-  R.speedNow = moving ? speed : 0;
+  R.speedNow = moving ? speed * (R.rollT > 0 ? 1 : Math.max(0.35, mag)) : 0;
   S.x = clamp(S.x, -252, 252); S.z = clamp(S.z, -252, 252);
   for (const c of colliders) {
     const d = dist2(S.x, S.z, c.x, c.z);
@@ -875,17 +930,83 @@ function updatePlayer(dt) {
   } else {
     horse.position.set(S.horseX, heightAt(S.horseX, S.horseZ), S.horseZ);
     horse.userData.legs.forEach(leg => leg.rotation.x *= 0.9);
-    const swing = R.swingT > 0 ? -2.5 + (0.28 - R.swingT) / 0.28 * 3.4 : undefined;
-    animateWalk(player, R.speedNow, R.walkPhase, swing);
+    animateWalk(player, R.speedNow, R.walkPhase, R.swingT > 0 ? 0 : undefined);
+    const pp = player.userData.parts;
+    if (R.swingT > 0) {
+      // Big readable swing: windup -> fast sweep -> follow-through, torso
+      // twists with it, blade + crescent arc sweep together. 3 variants.
+      const ph = 1 - R.swingT / 0.34;                       // 0..1
+      const sweep = ph < 0.3 ? -(ph / 0.3) * 0.55 : -0.55 + Math.min(1, (ph - 0.3) / 0.42) * 1.55;
+      const dir = R.swingVariant === 1 ? -1 : 1;
+      if (R.swingVariant === 2) {                            // overhead chop
+        pp.armR.rotation.x = -2.9 + Math.max(0, sweep + 0.55) * 2.1;
+        pp.armR.rotation.z = -0.25;
+        pp.torso.rotation.x = Math.max(0, sweep) * 0.34;
+      } else {                                               // horizontal slash
+        pp.armR.rotation.x = -1.55 + Math.abs(sweep) * 0.25;
+        pp.armR.rotation.z = dir * (1.5 - (sweep + 0.55) * 1.9);
+        pp.armR.rotation.y = dir * sweep * 0.8;
+        pp.torso.rotation.y = dir * sweep * 0.55;
+      }
+      pp.armL.rotation.x = -0.9; pp.armL.rotation.z = 0.5;
+      if (player.userData.sword) player.userData.sword.rotation.x = 0.1;
+      const arcA = (sweep + 0.55) / 1.55;                    // 0..1 across body
+      const show = ph > 0.24 && ph < 0.92;
+      slashMesh.visible = slashCore.visible = show;
+      if (show) {
+        const fade = Math.sin(Math.min(1, (ph - 0.24) / 0.68) * Math.PI);
+        slashMat.opacity = 0.42 * fade; slashCoreMat.opacity = 0.75 * fade;
+        for (const m of [slashMesh, slashCore]) {
+          m.position.set(S.x, player.position.y + 1.85, S.z);
+          m.rotation.order = 'YXZ';
+          m.rotation.y = S.heading + dir * (1.35 - arcA * 2.7) + 2.2;
+          m.rotation.x = R.swingVariant === 2 ? 0.55 : 0.14;
+          m.rotation.z = 0;
+        }
+      }
+    } else {
+      slashMesh.visible = slashCore.visible = false;
+      pp.armR.rotation.z *= 0.7; pp.armR.rotation.y *= 0.7; pp.torso.rotation.x *= 0.7;
+      if (player.userData.sword) player.userData.sword.rotation.x = 0.35;
+    }
+    if (R.bowT > 0 && player.userData.bowMesh) {
+      // Bow raised in the left hand, right hand draws — then releases.
+      const bp = 1 - R.bowT / 0.38;
+      pp.armL.rotation.x = -1.5; pp.armL.rotation.z = 0.35;
+      pp.armR.rotation.x = -1.35 + (bp > 0.55 ? (bp - 0.55) * 1.6 : -bp * 0.5);
+      pp.armR.rotation.z = -0.9;
+      player.userData.bowMesh.position.set(-0.55, 1.95, 0.75);
+      player.userData.bowMesh.rotation.set(0, 0.15, 1.45);
+    } else if (player.userData.bowMesh) {
+      player.userData.bowMesh.position.set(0.18, 1.55, -0.42);
+      player.userData.bowMesh.rotation.set(0.2, 0.3, 2.25);
+    }
+    if (player.userData.cloakMesh) player.userData.cloakMesh.rotation.x = 0.1 + clamp(R.speedNow / 9, 0, 1) * 0.34 + Math.sin(R.walkPhase * 2) * 0.05;
     if (R.rollT > 0) player.rotation.x = (0.42 - R.rollT) / 0.42 * Math.PI * 2;
     else player.rotation.x = 0;
     if (inWater) { const p = player.userData.parts; p.armL.rotation.x = Math.sin(performance.now() * 0.006) * 1.2; p.armR.rotation.x = -Math.sin(performance.now() * 0.006) * 1.2; }
   }
   if (player.userData.bowMesh) player.userData.bowMesh.visible = S.hasBow;
   // Camera.
-  const camY = playerY() + 3.4 + Math.sin(R.camPitch) * R.camDist;
-  const camX = S.x - Math.sin(R.camYaw) * Math.cos(R.camPitch) * R.camDist;
-  const camZ = S.z - Math.cos(R.camYaw) * Math.cos(R.camPitch) * R.camDist;
+  if (R.camTargetYaw !== null && R.camTargetYaw !== undefined) {
+    let dy = R.camTargetYaw - R.camYaw;
+    while (dy > Math.PI) dy -= Math.PI * 2;
+    while (dy < -Math.PI) dy += Math.PI * 2;
+    R.camYaw += dy * Math.min(1, dt * 7);
+    if (Math.abs(dy) < 0.02) R.camTargetYaw = null;
+  }
+  let camDistNow = R.camDist;
+  for (let tStep = 1; tStep > 0.3; tStep -= 0.14) {   // pull in past houses/trees
+    const tx = S.x - Math.sin(R.camYaw) * Math.cos(R.camPitch) * R.camDist * tStep;
+    const tz = S.z - Math.cos(R.camYaw) * Math.cos(R.camPitch) * R.camDist * tStep;
+    let blocked = false;
+    for (const c of colliders) if (dist2(tx, tz, c.x, c.z) < c.r + 0.7) { blocked = true; break; }
+    if (!blocked) { camDistNow = R.camDist * tStep; break; }
+    camDistNow = R.camDist * 0.3;
+  }
+  const camY = playerY() + 3.2 + Math.sin(R.camPitch) * camDistNow;
+  const camX = S.x - Math.sin(R.camYaw) * Math.cos(R.camPitch) * camDistNow;
+  const camZ = S.z - Math.cos(R.camYaw) * Math.cos(R.camPitch) * camDistNow;
   const minCamY = heightAt(camX, camZ) + 1.4;
   camera.position.set(camX, Math.max(camY, minCamY), camZ);
   if (R.shake > 0) {
@@ -893,7 +1014,7 @@ function updatePlayer(dt) {
     camera.position.y += (Math.random() - 0.5) * R.shake;
     R.shake = Math.max(0, R.shake - dt * 1.6);
   }
-  camera.lookAt(S.x, playerY() + 3.1, S.z);
+  camera.lookAt(S.x, playerY() + 2.9, S.z);
   // Interact prompt.
   R.nearInteract = nearestInteractable();
   const prompt = $('prompt');
@@ -909,7 +1030,23 @@ function updatePlayer(dt) {
   $('qdist').textContent = q.target
     ? '◆ ' + q.target.label + ' · ' + Math.round(dist2(S.x, S.z, q.target.x, q.target.z)) + 'm'
     : 'Free roam — the vale is yours';
-  UI.updateCompass(R.camYaw + Math.PI);
+  const camBearing = Math.atan2(Math.sin(R.camYaw), -Math.cos(R.camYaw));
+  let objBearing = null;
+  if (q.target) {
+    objBearing = Math.atan2(q.target.x - S.x, -(q.target.z - S.z));
+    const oy = heightAt(q.target.x, q.target.z);
+    objPillar.visible = objDiamond.visible = dist2(S.x, S.z, q.target.x, q.target.z) > 9;
+    objPillar.position.set(q.target.x, oy + 32, q.target.z);
+    objDiamond.position.set(q.target.x, oy + 7.5 + Math.sin(performance.now() * 0.003) * 0.7, q.target.z);
+    objDiamond.rotation.y += dt * 2.4;
+    const arrow = $('qarrow');
+    if (arrow) {
+      let rel = objBearing - camBearing;
+      arrow.style.transform = 'rotate(' + (rel * 180 / Math.PI) + 'deg)';
+      arrow.style.opacity = dist2(S.x, S.z, q.target.x, q.target.z) > 9 ? 1 : 0.25;
+    }
+  } else { objPillar.visible = objDiamond.visible = false; }
+  UI.updateCompass(camBearing, objBearing);
 }
 function updateNpcs(dt) {
   for (const a of npcActors) {
@@ -963,6 +1100,7 @@ function updateEnemies(dt) {
     e.mesh.visible = dPlayer < 135;
     const aggroRange = e.type === 'warden' ? 46 : night ? 34 : 26;
     e.attackCd -= dt; e.hurtT = Math.max(0, e.hurtT - dt);
+    if (!e.windup) e.mesh.scale.setScalar(e.def.scale * (1 + e.hurtT * 0.55));
     let moveX = 0, moveZ = 0;
     if (dPlayer < aggroRange && R.playing) {
       e.state = 'chase';
@@ -1021,8 +1159,8 @@ function updateEnemies(dt) {
     e.mesh.userData.barBg.visible = e.mesh.userData.barFg.visible = showBar;
     if (showBar) {
       const frac = clamp(e.hp / e.maxHp, 0, 1);
-      e.mesh.userData.barFg.scale.x = 1.62 * frac;
-      e.mesh.userData.barFg.position.x = -(1.62 - 1.62 * frac) / 2;
+      e.mesh.userData.barFg.scale.x = 1.22 * frac;
+      e.mesh.userData.barFg.position.x = -(1.22 - 1.22 * frac) / 2;
     }
     if (e.type === 'warden' && R.bossActive) {
       $('bossfill').style.width = clamp(e.hp / e.maxHp * 100, 0, 100) + '%';
@@ -1036,6 +1174,7 @@ function updateArrows(dt) {
     a.life -= dt; a.vy -= 9.5 * dt;
     a.x += a.vx * dt; a.y += a.vy * dt; a.z += a.vz * dt;
     a.mesh.position.set(a.x, a.y, a.z);
+    if (Math.random() < 0.75) particles.burst(a.x, a.y, a.z, 0xffe9a8, 1, 0.15, 0.1, 0.28);
     a.mesh.rotation.x = -Math.atan2(a.vy, Math.hypot(a.vx, a.vz));
     let dead = a.life <= 0 || a.y < heightAt(a.x, a.z);
     if (!dead) for (const e of enemies) {
@@ -1123,6 +1262,8 @@ function updateWorldState(dt) {
   }
   R.swingCd = Math.max(0, R.swingCd - dt);
   R.swingT = Math.max(0, R.swingT - dt);
+  if (R.pendingHit > 0) { R.pendingHit -= dt; if (R.pendingHit <= 0) resolveSwingHit(); }
+  R.bowT = Math.max(0, R.bowT - dt);
   R.bowCd = Math.max(0, R.bowCd - dt);
   R.rollT = Math.max(0, R.rollT - dt);
   R.hurtT = Math.max(0, R.hurtT - dt);
@@ -1138,9 +1279,9 @@ let minimapT = 0;
 function updateMinimap(dt) {
   minimapT -= dt;
   if (minimapT > 0) return;
-  minimapT = 0.22;
+  minimapT = 0.15;
   const cv = $('minimap');
-  paintMap(cv.getContext('2d'), 336, S, {});
+  paintMap(cv.getContext('2d'), 336, S, { view: 150 });
 }
 
 // ---------- main loop ----------
@@ -1231,7 +1372,7 @@ function stageShot(name) {
       e.x = S.x + Math.sin(a) * (6 + placed); e.z = S.z + Math.cos(a) * (6 + placed);
       e.hp = e.maxHp * (0.45 + placed * 0.14); placed++;
     }
-    setTimeout(() => { R.swingT = 0.2; particles.burst(S.x - 3, playerY() + 2.2, S.z - 2, 0xffb03a, 26, 3.6, 4, 1.2); }, 500);
+    setInterval(() => { R.swingT = 0.17; R.swingVariant = 0; }, 60); particles.burst(S.x - 3, playerY() + 2.2, S.z - 2, 0xffb03a, 26, 3.6, 4, 1.2);
   } else if (name === 'dawn') {
     S.x = 140; S.z = -114; S.heading = 2.75; S.mainStage = 6;
     S.beaconsLit = ['village', 'forest', 'lake', 'snow', 'desert'];
@@ -1260,5 +1401,5 @@ window.__game = {
   saveGame, loadGame, freshState, enemies, npcActors, interactables, pickups,
   setStage(n) { S.mainStage = n; UI.refreshHud(S); },
   killAll(type) { enemies.filter(e => e.type === type && !e.dead).forEach(e => killEnemy(e)); },
-  version: 'embermere-1.0', renderer, scene,
+  version: 'embermere-1.1-nav-combat-visual', renderer, scene,
 };
