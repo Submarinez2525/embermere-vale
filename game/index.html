@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Embermere Vale — Open World</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0b1622;font-family:Georgia,'Times New Roman',serif;color:#f3e9d2}
+  #gl{position:fixed;inset:0;display:block}
+  .hidden{display:none!important}
+  /* ---------- HUD ---------- */
+  #hud{position:fixed;inset:0;pointer-events:none;z-index:5}
+  #topbar{position:absolute;top:10px;left:12px;background:rgba(16,24,32,.72);border:1px solid rgba(255,214,140,.45);border-radius:12px;padding:9px 13px;min-width:230px;backdrop-filter:blur(3px)}
+  #pname{font-size:17px;letter-spacing:.06em;color:#ffe2a8}
+  #pname b{color:#fff}
+  .bar{height:11px;background:rgba(255,255,255,.14);border-radius:6px;margin-top:5px;overflow:hidden;border:1px solid rgba(0,0,0,.4)}
+  .bar>i{display:block;height:100%;border-radius:6px;transition:width .25s}
+  #hpfill{background:linear-gradient(90deg,#e2483d,#ff7a5c);width:100%}
+  #stfill{background:linear-gradient(90deg,#3fae6a,#8fe388);width:100%}
+  #xpfill{background:linear-gradient(90deg,#7b5cff,#c39bff);width:0%}
+  #coins{margin-top:5px;font-size:14px;color:#ffd76e}
+  #questbox{position:absolute;top:10px;right:12px;max-width:330px;background:rgba(16,24,32,.72);border:1px solid rgba(255,214,140,.45);border-radius:12px;padding:10px 14px;text-align:right;backdrop-filter:blur(3px)}
+  #questbox .qtag{font-size:11px;letter-spacing:.22em;color:#ffb85c}
+  #qtitle{font-size:19px;color:#fff;margin:2px 0}
+  #qdesc{font-size:14px;line-height:1.35;color:#e8dcc0}
+  #qdist{font-size:13px;color:#9fd8ff;margin-top:3px}
+  #compass{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:min(420px,44vw);height:30px;background:rgba(16,24,32,.6);border:1px solid rgba(255,214,140,.35);border-radius:15px;overflow:hidden}
+  #compassStrip{position:absolute;top:0;left:0;height:100%;white-space:nowrap;font-size:15px;line-height:30px;color:#ffe2a8}
+  #compassStrip span{display:inline-block;width:60px;text-align:center}
+  #compassNeedle{position:absolute;top:0;left:50%;width:2px;height:100%;background:#ffcf6e}
+  #minimapWrap{position:absolute;left:12px;bottom:12px;width:168px;height:168px;border-radius:50%;overflow:hidden;border:3px solid rgba(255,214,140,.65);box-shadow:0 4px 18px rgba(0,0,0,.55);background:#20301f}
+  #minimap{width:100%;height:100%}
+  #zoneLabel{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);text-align:center;opacity:0;transition:opacity .6s;text-shadow:0 2px 10px #000}
+  #zoneLabel .zname{font-size:34px;letter-spacing:.14em;color:#fff}
+  #zoneLabel .zsub{font-size:15px;letter-spacing:.3em;color:#ffd76e}
+  #prompt{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);background:rgba(10,16,24,.82);border:1px solid #ffcf6e;border-radius:10px;padding:8px 16px;font-size:16px;color:#fff}
+  #prompt b{background:#ffcf6e;color:#23180a;border-radius:5px;padding:1px 8px;margin-right:7px}
+  #toast{position:absolute;left:50%;top:19%;transform:translateX(-50%);text-align:center;opacity:0;transition:opacity .4s;text-shadow:0 2px 12px #000;pointer-events:none}
+  #toast .tt{font-size:30px;color:#ffe2a8;letter-spacing:.08em}
+  #toast .ts{font-size:16px;color:#fff}
+  #bossbar{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);width:min(560px,80vw);text-align:center}
+  #bossbar .bname{font-size:19px;letter-spacing:.18em;color:#ffb0a0;text-shadow:0 2px 8px #000}
+  #bossbar .bar{height:14px}
+  #bossfill{background:linear-gradient(90deg,#8f1d1d,#ff5a3c);width:100%}
+  #clockbox{position:absolute;right:12px;bottom:12px;background:rgba(16,24,32,.66);border:1px solid rgba(255,214,140,.35);border-radius:10px;padding:7px 12px;font-size:14px;text-align:right}
+  #hotbar{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:7px}
+  .slot{width:52px;height:52px;background:rgba(16,24,32,.72);border:1px solid rgba(255,214,140,.45);border-radius:10px;text-align:center;font-size:11px;color:#e8dcc0;padding-top:4px}
+  .slot .ic{font-size:20px;line-height:1.1}
+  .slot.sel{border-color:#ffe2a8;box-shadow:0 0 0 2px rgba(255,207,110,.5)}
+  .dmg{position:absolute;font-weight:bold;color:#fff;text-shadow:0 2px 4px #000;pointer-events:none;transform:translate(-50%,-50%)}
+  /* ---------- Panels ---------- */
+  .panel{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(6,10,16,.55)}
+  .card{background:linear-gradient(160deg,#22303e,#141e28);border:1px solid #c9a45c;border-radius:16px;max-width:min(760px,94vw);max-height:92vh;overflow:auto;padding:22px 26px;box-shadow:0 18px 60px rgba(0,0,0,.7)}
+  .card h1{font-size:34px;letter-spacing:.1em;color:#ffe2a8;text-align:center}
+  .card h2{font-size:22px;color:#ffe2a8;margin:10px 0 6px;letter-spacing:.05em}
+  .card p{font-size:15.5px;line-height:1.5;color:#eee3c8;margin:7px 0}
+  .btn{display:inline-block;pointer-events:auto;cursor:pointer;background:linear-gradient(180deg,#b9822e,#8a5a17);color:#fff8e6;border:1px solid #ffcf6e;border-radius:10px;padding:11px 22px;font-family:inherit;font-size:16px;margin:6px 5px;letter-spacing:.04em}
+  .btn:hover{filter:brightness(1.15)}
+  .btn.ghost{background:rgba(255,255,255,.08);border-color:rgba(255,214,140,.5)}
+  .btn:disabled{opacity:.45;cursor:default}
+  .rowbtns{text-align:center;margin-top:12px}
+  .keys{display:grid;grid-template-columns:1fr 1fr;gap:4px 22px;font-size:14.5px;margin:10px 0}
+  .keys b{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.3);border-radius:5px;padding:0 7px;margin-right:6px;font-family:monospace}
+  #dialogCard{max-width:min(680px,94vw)}
+  #dlgName{font-size:21px;color:#9fd8ff;letter-spacing:.05em}
+  #dlgText{font-size:17.5px;line-height:1.55;min-height:78px}
+  .choice{display:block;width:100%;text-align:left;margin:7px 0;background:rgba(255,255,255,.07);border:1px solid rgba(255,214,140,.45);color:#f3e9d2;border-radius:10px;padding:11px 15px;font-family:inherit;font-size:15.5px;cursor:pointer}
+  .choice:hover{background:rgba(255,207,110,.18)}
+  .invgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:9px;margin:10px 0}
+  .invitem{background:rgba(255,255,255,.06);border:1px solid rgba(255,214,140,.35);border-radius:11px;padding:10px;font-size:14px}
+  .invitem .ic{font-size:24px}
+  .invitem button{margin-top:6px;background:#8a5a17;color:#fff;border:1px solid #ffcf6e;border-radius:7px;padding:4px 12px;cursor:pointer;font-family:inherit}
+  .questitem{border-left:3px solid #c9a45c;padding:6px 12px;margin:9px 0;background:rgba(255,255,255,.05);border-radius:0 10px 10px 0}
+  .questitem.done{opacity:.55;border-left-color:#3fae6a}
+  .ach{display:flex;gap:12px;align-items:center;padding:7px 4px;border-bottom:1px solid rgba(255,255,255,.08);font-size:15px}
+  .ach .medal{font-size:24px;filter:grayscale(1);opacity:.4}
+  .ach.got .medal{filter:none;opacity:1}
+  #bigmap{width:min(72vh,88vw);height:min(72vh,88vw);border:2px solid #c9a45c;border-radius:12px;display:block;margin:8px auto;background:#20301f}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:8px}
+  .tab{cursor:pointer;background:rgba(255,255,255,.08);border:1px solid rgba(255,214,140,.4);color:#f3e9d2;border-radius:9px;padding:7px 15px;font-family:inherit;font-size:15px}
+  .tab.sel{background:#8a5a17;color:#fff}
+  label.set{display:flex;justify-content:space-between;gap:18px;font-size:15px;margin:10px 0;align-items:center}
+  input[type=range]{width:180px}
+  select{background:#22303e;color:#f3e9d2;border:1px solid #c9a45c;border-radius:7px;padding:5px;font-family:inherit}
+  /* ---------- Touch ---------- */
+  #touch{position:fixed;inset:0;z-index:8;pointer-events:none;display:none}
+  body.touch #touch{display:block}
+  #stick{position:absolute;left:22px;bottom:196px;width:118px;height:118px;border-radius:50%;background:rgba(255,255,255,.09);border:2px solid rgba(255,255,255,.35);pointer-events:auto}
+  #stickKnob{position:absolute;left:50%;top:50%;width:50px;height:50px;border-radius:50%;background:rgba(255,207,110,.75);transform:translate(-50%,-50%)}
+  .tbtn{position:absolute;width:62px;height:62px;border-radius:50%;background:rgba(16,24,32,.68);border:2px solid rgba(255,214,140,.6);color:#ffe2a8;font-size:13px;pointer-events:auto;font-family:inherit}
+  #btnAtk{right:24px;bottom:210px;width:76px;height:76px;font-size:15px}
+  #btnJump{right:112px;bottom:172px}
+  #btnAct{right:30px;bottom:300px}
+  #btnMap{right:16px;bottom:392px;width:52px;height:52px}
+  #btnMenu{left:16px;top:150px;width:52px;height:52px}
+  @media (max-width:760px){
+    #questbox{max-width:46vw;padding:7px 10px}#qtitle{font-size:15px}#qdesc{font-size:12px}
+    #topbar{min-width:168px;padding:7px 10px}#pname{font-size:14px}
+    #minimapWrap{width:104px;height:104px;bottom:auto;top:196px}
+    #hotbar{display:none}#compass{display:none}
+    #zoneLabel .zname{font-size:23px}
+    .card{padding:16px}.card h1{font-size:25px}
+    #clockbox{bottom:auto;top:150px}
+    #btnMenu{top:312px}
+  }
+  @media (max-height:500px){
+    #questbox{max-width:290px;padding:6px 10px}#qtitle{font-size:15px}#qdesc{display:none}
+    #topbar{min-width:180px;padding:6px 10px}
+    #minimapWrap{width:104px;height:104px}
+    #compass{display:none}
+    .tbtn{width:52px;height:52px;font-size:11px}
+    #btnAtk{width:64px;height:64px;bottom:96px;right:18px}
+    #btnJump{bottom:84px;right:94px}
+    #btnAct{bottom:172px;right:24px}
+    #btnMap{bottom:172px;right:88px;width:46px;height:46px}
+    #btnMenu{top:auto;bottom:172px;left:14px;width:46px;height:46px}
+    #stick{bottom:128px;left:130px;width:96px;height:96px}
+    #clockbox{display:none}
+    #hotbar{display:none}
+  }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="topbar">
+    <div id="pname"><b>Wren</b> · Lv <span id="plv">1</span> <span id="ptitle"></span></div>
+    <div class="bar"><i id="hpfill"></i></div>
+    <div class="bar" style="height:7px"><i id="stfill"></i></div>
+    <div class="bar" style="height:6px"><i id="xpfill"></i></div>
+    <div id="coins">◉ 40 &nbsp;·&nbsp; <span id="beaconCount">Beacons 0/5</span></div>
+  </div>
+  <div id="compass"><div id="compassStrip"></div><div id="compassNeedle"></div></div>
+  <div id="questbox">
+    <div class="qtag">◆ MAIN QUEST</div>
+    <div id="qtitle">The Dimming Vale</div>
+    <div id="qdesc">Speak with Elder Maren in Embermere village.</div>
+    <div id="qdist"></div>
+  </div>
+  <div id="minimapWrap"><canvas id="minimap" width="336" height="336"></canvas></div>
+  <div id="zoneLabel"><div class="zname"></div><div class="zsub"></div></div>
+  <div id="prompt" class="hidden"></div>
+  <div id="toast"><div class="tt"></div><div class="ts"></div></div>
+  <div id="bossbar" class="hidden"><div class="bname">THE ASH WARDEN</div><div class="bar"><i id="bossfill"></i></div></div>
+  <div id="clockbox"><span id="clock">☀ Day 1 · 09:00</span><br><span id="weather">Clear skies</span></div>
+  <div id="hotbar"></div>
+</div>
+
+<div id="touch">
+  <div id="stick"><div id="stickKnob"></div></div>
+  <button class="tbtn" id="btnAtk">⚔<br>ATK</button>
+  <button class="tbtn" id="btnJump">⤒<br>JUMP</button>
+  <button class="tbtn" id="btnAct">✦<br>ACT</button>
+  <button class="tbtn" id="btnMap">MAP</button>
+  <button class="tbtn" id="btnMenu">☰</button>
+</div>
+
+<div class="panel" id="titlePanel">
+  <div class="card" style="text-align:center">
+    <div style="font-size:44px">🔥</div>
+    <h1>EMBERMERE VALE</h1>
+    <p style="letter-spacing:.28em;color:#ffb85c;font-size:13px">AN OPEN-WORLD ADVENTURE</p>
+    <p>The five beacons of the Vale have gone dark, and the Ash Warden stirs in the desert ruins.
+       Cross meadow, pinewood, lake, snowpeak and dune — on foot or on horseback — relight every
+       beacon, help the valefolk, and bring back the dawn.</p>
+    <div class="rowbtns">
+      <button class="btn" id="btnNew">▶ New Adventure</button>
+      <button class="btn ghost hidden" id="btnContinue">Continue</button>
+      <button class="btn ghost" id="btnHow">How to Play</button>
+    </div>
+    <p style="font-size:13px;opacity:.8">WASD move · drag mouse to look · E talk · click / J attack · M map · works offline, saves in your browser</p>
+  </div>
+</div>
+
+<div class="panel hidden" id="howPanel"><div class="card">
+  <h2>How to Play</h2>
+  <div class="keys">
+    <span><b>W A S D</b> move</span><span><b>Mouse drag</b> camera</span>
+    <span><b>Shift</b> sprint</span><span><b>Space</b> jump</span>
+    <span><b>Click / J</b> sword swing</span><span><b>K / Right-click</b> bow (once earned)</span>
+    <span><b>E</b> talk / gather / light</span><span><b>F</b> mount or leave horse</span>
+    <span><b>Q</b> drink potion</span><span><b>R</b> dodge roll</span>
+    <span><b>M</b> world map</span><span><b>I</b> inventory</span>
+    <span><b>L</b> quest journal</span><span><b>Esc</b> menu / close</span>
+    <span><b>1–4</b> hotbar</span><span><b>H</b> hide HUD</span>
+  </div>
+  <p>Follow the golden route on your map to the current objective. Talk to everyone — valefolk have
+     work, wares and stories. Light a beacon to unlock fast travel there from the map. Campfires let
+     you cook and brew. The lake dock is good for fishing. Night is darker and wolves hunt — be ready.</p>
+  <p>On a phone: left stick moves, drag right side to look, buttons attack, jump and act.</p>
+  <div class="rowbtns"><button class="btn" id="btnHowClose">Back</button></div>
+</div></div>
+
+<div class="panel hidden" id="dialogPanel"><div class="card" id="dialogCard">
+  <div id="dlgName">Elder Maren</div>
+  <p id="dlgText"></p>
+  <div id="dlgChoices"></div>
+</div></div>
+
+<div class="panel hidden" id="menuPanel"><div class="card" style="width:min(780px,94vw)">
+  <div class="tabs" id="menuTabs">
+    <button class="tab" data-tab="map">🗺 Map</button>
+    <button class="tab" data-tab="journal">📜 Journal</button>
+    <button class="tab" data-tab="inv">🎒 Inventory</button>
+    <button class="tab" data-tab="ach">🏅 Honours</button>
+    <button class="tab" data-tab="set">⚙ Settings</button>
+  </div>
+  <div id="tabBody"></div>
+  <div class="rowbtns">
+    <button class="btn ghost" id="btnSave">💾 Save</button>
+    <button class="btn ghost" id="btnTitle">Title Screen</button>
+    <button class="btn" id="btnCloseMenu">Close (Esc)</button>
+  </div>
+</div></div>
+
+<div class="panel hidden" id="shopPanel"><div class="card" style="width:min(680px,94vw)">
+  <h2 id="shopTitle">Shop</h2><p id="shopCoins"></p>
+  <div class="invgrid" id="shopGrid"></div>
+  <div class="rowbtns"><button class="btn" id="btnCloseShop">Leave</button></div>
+</div></div>
+
+<div class="panel hidden" id="deadPanel"><div class="card" style="text-align:center">
+  <h1 style="color:#ff9a8a">THE VALE FADES…</h1>
+  <p>You wake at the last beacon you lit, pockets lighter but spirit intact.</p>
+  <div class="rowbtns"><button class="btn" id="btnRespawn">Wake Up</button></div>
+</div></div>
+
+<script src="vendor/three.min.js"></script>
+<script src="src/data.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/world.js"></script>
+<script src="src/entities.js"></script>
+<script src="src/ui.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>

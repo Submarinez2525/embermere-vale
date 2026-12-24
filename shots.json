@@ -1,0 +1,6 @@
+[
+  { "name": "1-cover-village.jpg", "query": "?shot=cover&seed=1" },
+  { "name": "2-world-map.jpg", "query": "?shot=map&seed=1" },
+  { "name": "3-pine-combat.jpg", "query": "?shot=combat&seed=1" },
+  { "name": "4-ash-warden.jpg", "query": "?shot=dawn&seed=1" }
+]
