@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Embermere Vale — Open World</title>
-<!-- embermere-1.3-gemini-r3-landmarks -->
+<!-- embermere-1.4-festival-hero -->
 <style>
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
   html,body{width:100%;height:100%;overflow:hidden;background:#0b1622;font-family:Georgia,'Times New Roman',serif;color:#f3e9d2}
@@ -12,7 +12,7 @@
   .hidden{display:none!important}
   /* ---------- HUD ---------- */
   #hud{position:fixed;inset:0;pointer-events:none;z-index:5}
-  #topbar{position:absolute;top:10px;left:12px;background:rgba(16,24,32,.72);border:1px solid rgba(255,214,140,.45);border-radius:12px;padding:9px 13px;min-width:230px;backdrop-filter:blur(3px)}
+  #topbar{position:absolute;top:10px;left:12px;background:rgba(16,24,32,.56);border:1px solid rgba(255,214,140,.4);border-radius:12px;padding:8px 11px;min-width:188px;backdrop-filter:blur(3px)}
   #pname{font-size:17px;letter-spacing:.06em;color:#ffe2a8}
   #pname b{color:#fff}
   .bar{height:11px;background:rgba(255,255,255,.14);border-radius:6px;margin-top:5px;overflow:hidden;border:1px solid rgba(0,0,0,.4)}
@@ -21,7 +21,7 @@
   #stfill{background:linear-gradient(90deg,#3fae6a,#8fe388);width:100%}
   #xpfill{background:linear-gradient(90deg,#7b5cff,#c39bff);width:0%}
   #coins{margin-top:5px;font-size:14px;color:#ffd76e}
-  #questbox{position:absolute;top:10px;right:12px;max-width:330px;background:rgba(16,24,32,.72);border:1px solid rgba(255,214,140,.45);border-radius:12px;padding:10px 14px;text-align:right;backdrop-filter:blur(3px)}
+  #questbox{position:absolute;top:10px;right:12px;max-width:288px;background:rgba(16,24,32,.56);border:1px solid rgba(255,214,140,.45);border-radius:12px;padding:10px 14px;text-align:right;backdrop-filter:blur(3px)}
   #questbox .qtag{font-size:11px;letter-spacing:.22em;color:#ffb85c}
   #qtitle{font-size:19px;color:#fff;margin:2px 0}
   #qdesc{font-size:14px;line-height:1.35;color:#e8dcc0}
@@ -32,8 +32,8 @@
   #compassNeedle{position:absolute;top:0;left:50%;width:2px;height:100%;background:#ffcf6e}
   #compassObj{position:absolute;top:2px;width:14px;height:14px;margin-left:-7px;color:#ffd76e;font-size:13px;line-height:14px;text-align:center;text-shadow:0 0 6px #ffb03a;display:none}
   #qarrow{display:inline-block;color:#ffd76e;font-size:17px;transition:transform .12s linear}
-  #vignette{position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,transparent 58%,rgba(8,14,20,.42) 100%)}
-  #minimapWrap{position:absolute;left:12px;bottom:12px;width:168px;height:168px;border-radius:50%;overflow:hidden;border:3px solid rgba(255,214,140,.65);box-shadow:0 4px 18px rgba(0,0,0,.55);background:#20301f}
+  #vignette{position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,transparent 58%,rgba(8,14,20,.30) 100%)}
+  #minimapWrap{position:absolute;left:12px;bottom:12px;width:140px;height:140px;border-radius:50%;overflow:hidden;border:3px solid rgba(255,214,140,.65);box-shadow:0 4px 18px rgba(0,0,0,.55);background:#20301f}
   #minimap{width:100%;height:100%}
   #zoneLabel{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);text-align:center;opacity:0;transition:opacity .6s;text-shadow:0 2px 10px #000}
   #zoneLabel .zname{font-size:34px;letter-spacing:.14em;color:#fff}
@@ -47,7 +47,7 @@
   #bossbar .bname{font-size:19px;letter-spacing:.18em;color:#ffb0a0;text-shadow:0 2px 8px #000}
   #bossbar .bar{height:14px}
   #bossfill{background:linear-gradient(90deg,#8f1d1d,#ff5a3c);width:100%}
-  #clockbox{position:absolute;right:12px;bottom:12px;background:rgba(16,24,32,.66);border:1px solid rgba(255,214,140,.35);border-radius:10px;padding:7px 12px;font-size:14px;text-align:right}
+  #clockbox{position:absolute;right:12px;bottom:12px;background:rgba(16,24,32,.48);border:1px solid rgba(255,214,140,.3);border-radius:10px;padding:6px 10px;font-size:13px;text-align:right}
   #hotbar{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:7px}
   .slot{width:52px;height:52px;background:rgba(16,24,32,.72);border:1px solid rgba(255,214,140,.45);border-radius:10px;text-align:center;font-size:11px;color:#e8dcc0;padding-top:4px}
   .slot .ic{font-size:20px;line-height:1.1}
@@ -247,5 +247,6 @@
 <script src="src/ui.js"></script>
 <script src="src/main.js"></script>
 <script src="src/gemini.js"></script>
+<script src="src/gemini2.js"></script>
 </body>
 </html>

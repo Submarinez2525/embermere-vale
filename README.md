@@ -54,7 +54,9 @@ Screenshot states used for `screenshots/`: `?shot=cover|map|combat|dawn`.
 
 Source layout: `game/src/data.js` (story data), `world.js` (terrain, roads,
 landmarks), `entities.js` (people, horse, monsters, particles), `ui.js`
-(HUD, compass, maps), `audio.js` (synthesised SFX), `main.js` (game logic).
+(HUD, compass, maps), `audio.js` (synthesised SFX), `main.js` (game logic),
+`gemini.js` (living-world layer: villagers, wildlife, landmarks),
+`gemini2.js` (festival layer: village gate, bunting, bird flock, balloon).
 
 ---
 

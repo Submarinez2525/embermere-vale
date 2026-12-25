@@ -168,8 +168,15 @@ function buildTerrain(scene) {
     const x = pos.getX(i), z = pos.getZ(i);
     const h = heightAt(x, z);
     pos.setY(i, h);
-    c.copy(BIOME_COLORS[biomeAt(x, z, h)]);
-    const v = 0.88 + 0.2 * ((Math.sin(x * 0.34 + 2) * Math.cos(z * 0.29) + Math.sin(x * 0.07 - z * 0.11) + 2) / 4);
+    const biome = biomeAt(x, z, h);
+    c.copy(BIOME_COLORS[biome]);
+    // v1.4 patchwork meadow: dry straw patches break up the flat green.
+    if (biome === 'meadow' || biome === 'forest') {
+      const patch = Math.sin(x * 0.045 + 1.7) * Math.cos(z * 0.052 - 0.6) + Math.sin((x + z) * 0.021);
+      if (patch > 0.85) c.lerp(new THREE.Color(0xb7a45e), Math.min(0.45, (patch - 0.85) * 0.8));
+      else if (patch < -1.05) c.lerp(new THREE.Color(0x2e5d33), Math.min(0.4, (-patch - 1.05) * 0.7));
+    }
+    const v = 0.85 + 0.26 * ((Math.sin(x * 0.34 + 2) * Math.cos(z * 0.29) + Math.sin(x * 0.07 - z * 0.11) + 2) / 4);
     colors[i * 3] = c.r * v; colors[i * 3 + 1] = c.g * v; colors[i * 3 + 2] = c.b * v;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));

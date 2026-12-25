@@ -23,7 +23,8 @@ try { Object.assign(settings, JSON.parse(localStorage.getItem(SAVE_KEY + '-setti
 // ---------- three.js scene ----------
 const canvas = $('gl');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.toneMapping = THREE.NoToneMapping; // colours authored in sRGB hex
+renderer.toneMapping = THREE.ACESFilmicToneMapping; // v1.4 filmic grade
+renderer.toneMappingExposure = 1.18;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
@@ -51,8 +52,8 @@ const slashCoreGeo = new THREE.RingGeometry(3.05, 3.9, 26, 1, 0, 2.3); slashCore
 const slashCore = new THREE.Mesh(slashCoreGeo, slashCoreMat);
 slashCore.visible = false; scene.add(slashCore);
 // Objective beacon: golden pillar + floating diamond, visible across the vale.
-const objPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.7, 64, 12, 1, true),
-  new THREE.MeshBasicMaterial({ color: 0xffcf6e, transparent: true, opacity: 0.17, side: THREE.DoubleSide, depthWrite: false }));
+const objPillar = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 2.3, 72, 12, 1, true),
+  new THREE.MeshBasicMaterial({ color: 0xffcf6e, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
 scene.add(objPillar);
 const objDiamond = new THREE.Mesh(new THREE.OctahedronGeometry(1.15),
   new THREE.MeshBasicMaterial({ color: 0xffd76e }));
@@ -1327,6 +1328,9 @@ function startGame(continued) {
   if (!continued) {
     toast('🔥 Embermere Vale', 'Speak with Elder Maren by the well — follow the golden ◆');
     setTimeout(() => UI.zoneBanner(ZONES[0]), 900);
+    setTimeout(() => toast('🧭 Find your way',
+      ('ontouchstart' in window) ? 'Left stick moves · drag right side to look · ◆ marks your quest'
+        : 'WASD moves · mouse drag looks · M map · J journal · ◆ marks your quest'), 4200);
   } else toast('🔥 Welcome back, Wren', 'Day ' + S.day + ' · ' + MAIN_QUESTS[S.mainStage].title);
   saveGame();
 }
@@ -1351,19 +1355,21 @@ function stageShot(name) {
   S.inv = { potion: 3, arrow: 18, herb: 2, fish: 1, crystal: 1 };
   S.hasBow = true; S.discovered = ZONES.map(z => z.id);
   if (name === 'cover') {
-    S.x = 1; S.z = 124; S.heading = Math.PI; S.mainStage = 2;
-    S.beaconsLit = ['village']; S.timeOfDay = 10.4; S.weatherLabel = 'Clear skies';
-    R.camYaw = Math.PI + 0.22; R.camPitch = 0.27; R.camDist = 12.5;
-    S.horseX = 5.5; S.horseZ = 121;
+    // v1.4 hero frame: rider big in foreground, road leading line through
+    // the village to the golden objective pillar, tower + snow peak behind.
+    S.x = -4; S.z = 130; S.heading = Math.PI; S.mainStage = 1;
+    S.beaconsLit = []; S.timeOfDay = 16.55; S.weatherLabel = 'Clear skies';
+    S.mounted = true; S.horseX = S.x; S.horseZ = S.z;
+    R.camYaw = Math.PI + 0.18; R.camPitch = 0.23; R.camDist = 11;
   } else if (name === 'map') {
     S.x = 20; S.z = 60; S.heading = 2.6; S.mainStage = 4;
     S.beaconsLit = ['village', 'forest', 'lake']; S.timeOfDay = 15.6;
     R.camYaw = 2.6; R.camPitch = 0.36; R.camDist = 14;
     setTimeout(() => openMenu('map'), 350);
   } else if (name === 'combat') {
-    S.x = -136; S.z = 14; S.heading = -2.2; S.mainStage = 2;
-    S.beaconsLit = ['village']; S.timeOfDay = 16.4; S.weatherLabel = 'Drifting clouds'; S.weather = 'cloudy';
-    R.camYaw = -2.2; R.camPitch = 0.3; R.camDist = 13;
+    S.x = -129; S.z = 27; S.heading = -2.55; S.mainStage = 2;
+    S.beaconsLit = ['village']; S.timeOfDay = 15.1; S.weatherLabel = 'Drifting clouds'; S.weather = 'cloudy';
+    R.camYaw = -2.55; R.camPitch = 0.26; R.camDist = 11;
     // Wolves close in around Wren for the action frame.
     let placed = 0;
     for (const e of enemies) {
@@ -1373,11 +1379,13 @@ function stageShot(name) {
       e.hp = e.maxHp * (0.45 + placed * 0.14); placed++;
     }
     setInterval(() => { R.swingT = 0.17; R.swingVariant = 0; }, 60); particles.burst(S.x - 3, playerY() + 2.2, S.z - 2, 0xffb03a, 26, 3.6, 4, 1.2);
+    setTimeout(() => { UI.damageNumber(innerWidth * 0.46, innerHeight * 0.42, 34, '#ffd76e', true);
+      UI.damageNumber(innerWidth * 0.58, innerHeight * 0.5, 27, '#fff', false); }, 900);
   } else if (name === 'dawn') {
-    S.x = 140; S.z = -114; S.heading = 2.75; S.mainStage = 6;
+    S.x = 141; S.z = -110; S.heading = 2.85; S.mainStage = 6;
     S.beaconsLit = ['village', 'forest', 'lake', 'snow', 'desert'];
-    S.timeOfDay = 18.15; S.weatherLabel = 'Clear skies';
-    R.camYaw = 2.75; R.camPitch = 0.3; R.camDist = 16;
+    S.timeOfDay = 17.7; S.weatherLabel = 'Clear skies';
+    R.camYaw = 2.85; R.camPitch = 0.2; R.camDist = 12.5;
     const warden = enemies.find(e => e.type === 'warden');
     if (warden) { warden.x = 150; warden.z = -130; warden.hp = warden.maxHp * 0.72; }
     setTimeout(() => { R.bossActive = true; $('bossbar').classList.remove('hidden'); $('bossfill').style.width = '72%'; }, 400);
@@ -1401,5 +1409,5 @@ window.__game = {
   saveGame, loadGame, freshState, enemies, npcActors, interactables, pickups,
   setStage(n) { S.mainStage = n; UI.refreshHud(S); },
   killAll(type) { enemies.filter(e => e.type === type && !e.dead).forEach(e => killEnemy(e)); },
-  version: 'embermere-1.3-gemini-r3-landmarks', renderer, scene,
+  version: 'embermere-1.4-festival-hero', renderer, scene,
 };

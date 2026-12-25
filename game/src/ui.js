@@ -138,7 +138,7 @@ function paintMap(ctx, size, S, opts) {
     ctx.fillStyle = '#ffd76e'; ctx.strokeStyle = '#7a5210'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(ox, oz - r); ctx.lineTo(ox + r * 0.7, oz); ctx.lineTo(ox, oz + r); ctx.lineTo(ox - r * 0.7, oz);
     ctx.closePath(); ctx.fill(); ctx.stroke();
-    if (opts.detailed) {
+    if (opts.detailed && !BEACONS.some(b => b.name === q.target.label)) {
       ctx.fillStyle = '#fff8e6'; ctx.font = 'bold ' + Math.round(size / 34) + 'px Georgia';
       ctx.textAlign = 'center';
       ctx.shadowColor = '#000'; ctx.shadowBlur = 5;
@@ -171,9 +171,12 @@ function paintMap(ctx, size, S, opts) {
       ctx.shadowBlur = 0;
     }
     for (const zone of ZONES) {
-      ctx.fillStyle = 'rgba(255,255,255,0.55)';
-      ctx.font = 'italic ' + Math.round(size / 36) + 'px Georgia';
-      ctx.fillText(zone.name.toUpperCase(), px(zone.x), pz(zone.z) + size / 9);
+      ctx.fillStyle = 'rgba(255,255,255,0.78)';
+      ctx.font = 'italic bold ' + Math.round(size / 34) + 'px Georgia';
+      ctx.shadowColor = 'rgba(0,0,0,0.65)'; ctx.shadowBlur = 5;
+      ctx.fillText(zone.name.toUpperCase(), px(zone.x),
+        pz(zone.z) + (zone.name.includes('Mirror') ? -size / 16 : size / 9));
+      ctx.shadowBlur = 0;
     }
     ctx.fillStyle = '#fff'; ctx.font = 'bold ' + Math.round(size / 30) + 'px Georgia';
     ctx.textAlign = 'right'; ctx.fillText('N ↑', size - 12, size / 22);
