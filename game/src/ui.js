@@ -98,7 +98,7 @@ function paintMap(ctx, size, S, opts) {
   const px = x => (x - cx) * scale + size / 2;
   const pz = z => (z - cz) * scale + size / 2;
   // Terrain blocks sampled from the same height/biome functions as the 3D world.
-  const cell = opts.detailed ? 26 : 18;
+  const cell = opts.detailed ? 52 : 26;
   const step = view / cell;
   for (let i = 0; i < cell; i++) for (let j = 0; j < cell; j++) {
     const x = cx - view / 2 + (i + 0.5) * step;
@@ -163,7 +163,7 @@ function paintMap(ctx, size, S, opts) {
   }
   if (opts.detailed) {
     ctx.textAlign = 'center';
-    for (const lm of LANDMARKS.filter(l => !['Embermere Village','Pinewhisper Heart','Mirror Lake Dock'].includes(l.name))) {
+    for (const lm of LANDMARKS.filter(l => !['Embermere Village','Pinewhisper Heart','Mirror Lake Dock','Lantern Marsh','Frostcrown Camp'].includes(l.name))) {
       ctx.fillStyle = 'rgba(255,248,230,0.92)';
       ctx.font = Math.round(size / 42) + 'px Georgia';
       ctx.shadowColor = '#000'; ctx.shadowBlur = 4;
@@ -174,8 +174,12 @@ function paintMap(ctx, size, S, opts) {
       ctx.fillStyle = 'rgba(255,255,255,0.78)';
       ctx.font = 'italic bold ' + Math.round(size / 34) + 'px Georgia';
       ctx.shadowColor = 'rgba(0,0,0,0.65)'; ctx.shadowBlur = 5;
-      ctx.fillText(zone.name.toUpperCase(), px(zone.x),
-        pz(zone.z) + (zone.name.includes('Mirror') ? -size / 16 : size / 9));
+      const zOff = { 'Mirror Lake': -size / 11, 'Sunmeadow': size / 13, 'Frostcrown Peak': size / 7,
+        'The Ashen Dunes': size / 11, 'Lantern Marsh': size / 16, 'Pinewhisper Wood': size / 10,
+        'Embermere Village': size / 9 }[zone.name] || size / 9;
+      const zxOff = { 'The Ashen Dunes': -size / 16, 'Lantern Marsh': size / 22,
+        'Frostcrown Peak': size / 30 }[zone.name] || 0;
+      ctx.fillText(zone.name.toUpperCase(), px(zone.x) + zxOff, pz(zone.z) + zOff);
       ctx.shadowBlur = 0;
     }
     ctx.fillStyle = '#fff'; ctx.font = 'bold ' + Math.round(size / 30) + 'px Georgia';

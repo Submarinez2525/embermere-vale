@@ -25,6 +25,13 @@ the dawn.
   skeletons, frost golems, a boss), horse riding, a fishing timing game,
   campfire resting/cooking/brewing, gatherables and a locked treasure chest,
   inventory, XP and levels, 14 honours, a quest journal.
+- **A living vale (v1.5)**: a maypole dance with musicians on the village
+  green, a market crowd, a dog trotting the road, laundry lines, laden carts
+  and sunflowers by the gate; sailboats, lily pads and reeds on Mirror Lake;
+  a glowing mushroom fairy ring in Pinewhisper; a snowman and prayer flags at
+  the Frostcrown camp; cacti, a half-buried ribcage and lit braziers in the
+  Ashen Dunes; stilt lanterns and a plank walk in Lantern Marsh; wheat fields,
+  a scarecrow and beehives in Sunmeadow — all animated, all distance-culled.
 - **A living sky**: day/night cycle with sun, moon and stars, drifting clouds,
   rain, storms, mist and mountain snow, birds and fireflies.
 - **It remembers you**: autosave/continue in the browser, settings for volume,
@@ -56,7 +63,8 @@ Source layout: `game/src/data.js` (story data), `world.js` (terrain, roads,
 landmarks), `entities.js` (people, horse, monsters, particles), `ui.js`
 (HUD, compass, maps), `audio.js` (synthesised SFX), `main.js` (game logic),
 `gemini.js` (living-world layer: villagers, wildlife, landmarks),
-`gemini2.js` (festival layer: village gate, bunting, bird flock, balloon).
+`gemini2.js` (festival layer: village gate, bunting, bird flock, balloon),
+`v15.js` (living-vale layer: maypole dance, market crowd, region props).
 
 ---
 

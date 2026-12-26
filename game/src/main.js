@@ -1357,10 +1357,12 @@ function stageShot(name) {
   if (name === 'cover') {
     // v1.4 hero frame: rider big in foreground, road leading line through
     // the village to the golden objective pillar, tower + snow peak behind.
-    S.x = -4; S.z = 130; S.heading = Math.PI; S.mainStage = 1;
-    S.beaconsLit = []; S.timeOfDay = 16.55; S.weatherLabel = 'Clear skies';
+    // v1.5: three-quarter hero angle so horse + rider read in profile,
+    // maypole dancers left, market crowd + sunflowers right, gate centred.
+    S.x = -2.5; S.z = 133; S.heading = Math.PI; S.mainStage = 1;
+    S.beaconsLit = []; S.timeOfDay = 16.35; S.weatherLabel = 'Clear skies';
     S.mounted = true; S.horseX = S.x; S.horseZ = S.z;
-    R.camYaw = Math.PI + 0.18; R.camPitch = 0.23; R.camDist = 11;
+    R.camYaw = Math.PI + 0.3; R.camPitch = 0.19; R.camDist = 12.5;
   } else if (name === 'map') {
     S.x = 20; S.z = 60; S.heading = 2.6; S.mainStage = 4;
     S.beaconsLit = ['village', 'forest', 'lake']; S.timeOfDay = 15.6;
@@ -1368,26 +1370,34 @@ function stageShot(name) {
     setTimeout(() => openMenu('map'), 350);
   } else if (name === 'combat') {
     S.x = -129; S.z = 27; S.heading = -2.55; S.mainStage = 2;
-    S.beaconsLit = ['village']; S.timeOfDay = 15.1; S.weatherLabel = 'Drifting clouds'; S.weather = 'cloudy';
-    R.camYaw = -2.55; R.camPitch = 0.26; R.camDist = 11;
+    S.beaconsLit = ['village']; S.timeOfDay = 16.2; S.weatherLabel = 'Drifting clouds'; S.weather = 'cloudy';
+    R.camYaw = -2.55; R.camPitch = 0.22; R.camDist = 10;
     // Wolves close in around Wren for the action frame.
     let placed = 0;
     for (const e of enemies) {
       if (e.type !== 'wolf' || placed >= 4) continue;
       const a = placed * 1.65 + 0.6;
-      e.x = S.x + Math.sin(a) * (6 + placed); e.z = S.z + Math.cos(a) * (6 + placed);
+      e.x = S.x + Math.sin(a) * (4.6 + placed * 0.9); e.z = S.z + Math.cos(a) * (4.6 + placed * 0.9); e.heading = a + Math.PI;
       e.hp = e.maxHp * (0.45 + placed * 0.14); placed++;
     }
     setInterval(() => { R.swingT = 0.17; R.swingVariant = 0; }, 60); particles.burst(S.x - 3, playerY() + 2.2, S.z - 2, 0xffb03a, 26, 3.6, 4, 1.2);
     setTimeout(() => { UI.damageNumber(innerWidth * 0.46, innerHeight * 0.42, 34, '#ffd76e', true);
       UI.damageNumber(innerWidth * 0.58, innerHeight * 0.5, 27, '#fff', false); }, 900);
   } else if (name === 'dawn') {
-    S.x = 141; S.z = -110; S.heading = 2.85; S.mainStage = 6;
+    S.x = 143; S.z = -113; S.heading = 2.85; S.mainStage = 6;
     S.beaconsLit = ['village', 'forest', 'lake', 'snow', 'desert'];
-    S.timeOfDay = 17.7; S.weatherLabel = 'Clear skies';
-    R.camYaw = 2.85; R.camPitch = 0.2; R.camDist = 12.5;
+    S.timeOfDay = 17.55; S.weatherLabel = 'Clear skies';
+    R.camYaw = 2.85; R.camPitch = 0.17; R.camDist = 10.5;
     const warden = enemies.find(e => e.type === 'warden');
-    if (warden) { warden.x = 150; warden.z = -130; warden.hp = warden.maxHp * 0.72; }
+    if (warden) { warden.x = 150; warden.z = -128; warden.hp = warden.maxHp * 0.72; }
+    // Keep the boss frame clean: skeletons flank wide, none on the camera.
+    let flank = 0;
+    for (const e of enemies) {
+      if (e.type !== 'skeleton') continue;
+      const side = flank % 2 ? 1 : -1;
+      e.x = 150 + side * (11 + (flank >> 1) * 5); e.z = -122 - (flank >> 1) * 6; flank++;
+    }
+    setTimeout(() => { R.swingT = 0.17; R.swingVariant = 2; }, 500);
     setTimeout(() => { R.bossActive = true; $('bossbar').classList.remove('hidden'); $('bossfill').style.width = '72%'; }, 400);
   }
   syncWorldToState();
@@ -1409,5 +1419,5 @@ window.__game = {
   saveGame, loadGame, freshState, enemies, npcActors, interactables, pickups,
   setStage(n) { S.mainStage = n; UI.refreshHud(S); },
   killAll(type) { enemies.filter(e => e.type === type && !e.dead).forEach(e => killEnemy(e)); },
-  version: 'embermere-1.4-festival-hero', renderer, scene,
+  version: 'embermere-1.5-living-vale', renderer, scene,
 };

@@ -106,6 +106,13 @@ function makePerson(opts) {
     bow.position.set(0.18, 1.55, -0.42); bow.rotation.set(0.2, 0.3, 2.25);
     g.add(bow); g.userData.bowMesh = bow;
   }
+  // Satchel + bedroll: the back view (what the camera sees) reads as a traveller.
+  const satchel = box(0.52, 0.58, 0.26, 0x8a5f3d, 0.34, 1.28, -0.42); satchel.rotation.z = 0.14; g.add(satchel);
+  g.add(box(0.54, 0.2, 0.28, 0x6b4a2e, 0.34, 1.52, -0.42));
+  g.add(box(0.16, 0.13, 0.05, 0xd8a03a, 0.34, 1.42, -0.57));
+  const bedroll = cyl(0.17, 0.17, 0.85, 0x7a8a5a, -0.1, 1.78, -0.42, 9);
+  bedroll.rotation.z = Math.PI / 2; g.add(bedroll);
+  const strap = box(0.13, 1.15, 0.05, 0x5a3d22, 0.05, 1.62, -0.4); strap.rotation.z = 0.62; g.add(strap);
   g.userData.parts = { armL, armR, legL, legR, head, torso };
   return g;
 }
@@ -122,18 +129,46 @@ function animateWalk(person, speed, t, swingOverride) {
 function makeHorse() {
   const g = new THREE.Group();
   const coat = mat(0x8a5f3d), dark = mat(0x4a3524);
-  const body = box(1.05, 1.15, 2.7, 0x8a5f3d, 0, 1.75, 0); g.add(body);
+  const body = new THREE.Mesh(new THREE.SphereGeometry(1.02, 16, 12), coat);
+  body.position.set(0, 1.78, 0); body.scale.set(0.62, 0.66, 1.42); body.castShadow = true; g.add(body);
+  const chest = new THREE.Mesh(new THREE.SphereGeometry(0.62, 13, 10), coat);
+  chest.position.set(0, 1.82, 1.18); chest.scale.set(0.82, 0.95, 0.9); chest.castShadow = true; g.add(chest);
+  const rump = new THREE.Mesh(new THREE.SphereGeometry(0.66, 13, 10), coat);
+  rump.position.set(0, 1.88, -1.18); rump.scale.set(0.88, 0.98, 0.92); rump.castShadow = true; g.add(rump);
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.8, 13, 10), mat(0x9c7148));
+  belly.position.set(0, 1.52, 0); belly.scale.set(0.66, 0.6, 1.5); g.add(belly);
   const neck = box(0.62, 1.5, 0.8, 0x8a5f3d, 0, 2.55, 1.55); neck.rotation.x = -0.6; g.add(neck);
   const head = box(0.52, 0.62, 1.25, 0x96693f, 0, 3.05, 2.25); head.rotation.x = 0.35; g.add(head);
+  const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.34, 11, 9), mat(0xb08154));
+  muzzle.position.set(0, 2.86, 2.82); muzzle.scale.set(0.82, 0.78, 1.15); g.add(muzzle);
+  [-0.14, 0.14].forEach(nx => {
+    const nostril = new THREE.Mesh(new THREE.SphereGeometry(0.065, 7, 6), mat(0x3a2a1e));
+    nostril.position.set(nx, 2.8, 3.12); g.add(nostril);
+  });
+  const blaze = box(0.2, 0.72, 0.06, 0xf2e8d2, 0, 3.18, 2.78); blaze.rotation.x = 0.35; g.add(blaze);
+  const bridle = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.045, 6, 16), mat(0x5a3d22));
+  bridle.position.set(0, 2.92, 2.68); bridle.rotation.x = 0.5; g.add(bridle);
+  [-0.3, 0.3].forEach(rx => {
+    const rein = box(0.05, 0.05, 1.9, 0x5a3d22, rx, 2.95, 1.55); rein.rotation.x = -0.18; g.add(rein);
+  });
+  const forelock = box(0.3, 0.55, 0.5, 0x4a3524, 0, 3.5, 2.05); forelock.rotation.x = 0.4; g.add(forelock);
   [-0.2, 0.2].forEach(ex => g.add(cone(0.13, 0.42, 0x8a5f3d, ex, 3.55, 1.85, 5)));
   [-0.17, 0.17].forEach(ex => {
     const eye = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 6), mat(0x1e1a16));
     eye.position.set(ex * 1.6, 3.22, 2.45); g.add(eye);
   });
   const mane = box(0.18, 1.6, 0.7, 0x4a3524, 0, 2.8, 1.25); mane.rotation.x = -0.6; g.add(mane);
-  const tail = box(0.24, 1.5, 0.24, 0x4a3524, 0, 1.9, -1.55); tail.rotation.x = 0.45; g.add(tail);
+  const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.3, 1.65, 8), dark);
+  tail.position.set(0, 1.85, -1.72); tail.rotation.x = 0.42; tail.castShadow = true; g.add(tail);
   g.add(box(1.15, 0.22, 1.25, 0xb8543a, 0, 2.42, -0.1));                 // saddle blanket
   g.add(box(0.85, 0.3, 1.0, 0x6b4a2e, 0, 2.62, -0.1));                   // saddle
+  g.add(box(1.22, 0.14, 1.32, 0xd8a03a, 0, 2.3, -0.1));                   // blanket gold trim
+  [-0.62, 0.62].forEach(bx => {
+    g.add(box(0.34, 0.62, 0.72, 0x7a5230, bx, 2.05, -0.72));              // saddlebags
+    g.add(box(0.36, 0.18, 0.74, 0x5f3f24, bx, 2.32, -0.72));
+  });
+  const girth = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.06, 6, 18), mat(0x5a3d22));
+  girth.position.set(0, 1.78, 0.28); girth.scale.set(0.92, 1, 1); g.add(girth);
   const legs = [];
   [[-0.38, 1.05], [0.38, 1.05], [-0.38, -1.05], [0.38, -1.05]].forEach(([lx, lz]) => {
     const pivot = new THREE.Group(); pivot.position.set(lx, 1.45, lz);
@@ -158,7 +193,14 @@ function makeEnemyMesh(type) {
     });
     g.userData.body = body;
   } else if (type === 'wolf') {
-    g.add(box(0.72, 0.8, 1.7, def.color, 0, 0.95, 0));
+    const wbody = new THREE.Mesh(new THREE.SphereGeometry(0.72, 14, 11), mat(def.color));
+    wbody.position.set(0, 0.98, 0); wbody.scale.set(0.58, 0.62, 1.32); wbody.castShadow = true; g.add(wbody);
+    const saddleMark = new THREE.Mesh(new THREE.SphereGeometry(0.66, 13, 10), mat(0x4e535c));
+    saddleMark.position.set(0, 1.14, -0.12); saddleMark.scale.set(0.56, 0.52, 1.28); g.add(saddleMark);
+    const ruff = new THREE.Mesh(new THREE.SphereGeometry(0.52, 12, 9), mat(0x9aa0a8));
+    ruff.position.set(0, 1.18, 0.78); ruff.scale.set(0.95, 0.95, 0.8); g.add(ruff);
+    const chestW = new THREE.Mesh(new THREE.SphereGeometry(0.44, 11, 9), mat(0xb8bec6));
+    chestW.position.set(0, 0.88, 0.72); chestW.scale.set(0.8, 0.9, 0.8); g.add(chestW);
     const head = box(0.55, 0.55, 0.85, 0x7d828c, 0, 1.35, 1.05); g.add(head);
     g.add(box(0.34, 0.3, 0.55, 0x5a5e66, 0, 1.22, 1.6));
     [-0.18, 0.18].forEach(ex => {
@@ -166,12 +208,20 @@ function makeEnemyMesh(type) {
       const eye = new THREE.Mesh(new THREE.MeshBasicMaterial ? new THREE.SphereGeometry(0.06, 6, 6) : null, new THREE.MeshBasicMaterial({ color: 0xffcf4a }));
       eye.position.set(ex, 1.45, 1.42); g.add(eye);
     });
-    const tail = box(0.2, 0.2, 0.95, def.color, 0, 1.25, -1.15); tail.rotation.x = -0.5; g.add(tail);
+    const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.24, 1.05, 8), mat(0x5a5e66));
+    tail.position.set(0, 1.22, -1.22); tail.rotation.x = -0.62; g.add(tail);
+    [-0.11, 0.11].forEach(fx => {
+      const fang = cone(0.045, 0.2, 0xffffff, fx, 1.02, 1.78, 5);
+      fang.rotation.x = Math.PI; g.add(fang);
+    });
+    g.add(box(0.2, 0.14, 0.1, 0x22201e, 0, 1.3, 1.9));                    // nose
     const legs = [];
     [[-0.26, 0.62], [0.26, 0.62], [-0.26, -0.62], [0.26, -0.62]].forEach(([lx, lz]) => {
       const pivot = new THREE.Group(); pivot.position.set(lx, 0.72, lz);
       const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.78, 6), mat(def.color));
-      leg.position.y = -0.36; pivot.add(leg); g.add(pivot); legs.push(pivot);
+      leg.position.y = -0.36; pivot.add(leg);
+      pivot.add(box(0.2, 0.13, 0.34, 0x4e535c, 0, -0.72, 0.07));           // paw
+      g.add(pivot); legs.push(pivot);
     });
     g.userData.legs = legs;
   } else if (type === 'skeleton' || type === 'warden') {
@@ -187,7 +237,18 @@ function makeEnemyMesh(type) {
     if (type === 'warden') {
       p.add(cyl(0.42, 0.46, 0.34, 0xd8a03a, 0, 2.78, 0, 9));
       for (let ci = 0; ci < 5; ci++) { const ca = ci / 5 * 6.28; p.add(cone(0.11, 0.5, 0xffd76e, Math.cos(ca) * 0.36, 3.15, Math.sin(ca) * 0.36, 5)); } // crown
-      const cape = box(1.5, 2.6, 0.14, 0x6e1d1d, 0, 1.7, -0.5); cape.rotation.x = 0.12; p.add(cape);
+      const cape = box(1.7, 2.9, 0.14, 0x6e1d1d, 0, 1.62, -0.55); cape.rotation.x = 0.12; p.add(cape);
+      [-0.72, 0.72].forEach(px => {
+        const pauldron = new THREE.Mesh(new THREE.SphereGeometry(0.31, 12, 9), mat(0x5a4a3a));
+        pauldron.position.set(px*0.92, 2.0, 0); pauldron.scale.set(1, 0.72, 1); pauldron.castShadow = true; p.add(pauldron);
+        const spike = cone(0.13, 0.62, 0xd8a03a, px * 1.12, 2.42, 0, 6);
+        spike.rotation.z = px > 0 ? -0.5 : 0.5; p.add(spike);
+        const horn = cone(0.12, 0.78, 0xe8dfc8, px * 0.62, 3.05, -0.05, 6);
+        horn.rotation.z = px > 0 ? -0.85 : 0.85; p.add(horn);
+      });
+      const emblem = new THREE.Mesh(new THREE.OctahedronGeometry(0.19), new THREE.MeshBasicMaterial({ color: 0xff7a3a }));
+      emblem.position.set(0, 1.72, 0.42); emblem.scale.set(1, 1.35, 0.45); p.add(emblem);
+      p.add(box(0.95, 0.2, 0.55, 0xd8a03a, 0, 1.08, 0));                   // war belt
       const blade = box(0.14, 2.6, 0.3, 0xff7a4a, 0, -1.6, 0);
       blade.material = new THREE.MeshBasicMaterial({ color: 0xff8a4a });
       p.userData.parts.armR.add(blade);
