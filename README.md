@@ -32,6 +32,13 @@ the dawn.
   the Frostcrown camp; cacti, a half-buried ribcage and lit braziers in the
   Ashen Dunes; stilt lanterns and a plank walk in Lantern Marsh; wheat fields,
   a scarecrow and beehives in Sunmeadow — all animated, all distance-culled.
+- **Final dawn (v1.6)**: ten more named valefolk with spectacles, speech and
+  job props (Tamsin the Baker, Old Fenwick, Zahra of the Dunes…), a readable
+  valefolk request board at the gate, festival string-lights over the road,
+  golden sky-beams over all five beacons, and one bigger landmark per region
+  — elder pine, mirror lighthouse with a sweeping beam, frost ice arch, marsh
+  lantern tree, giant sunflower — plus a brazier ring, war banners and falling
+  ash in the Ash Warden's court.
 - **A living sky**: day/night cycle with sun, moon and stars, drifting clouds,
   rain, storms, mist and mountain snow, birds and fireflies.
 - **It remembers you**: autosave/continue in the browser, settings for volume,

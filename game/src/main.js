@@ -1362,7 +1362,7 @@ function stageShot(name) {
     S.x = -2.5; S.z = 133; S.heading = Math.PI; S.mainStage = 1;
     S.beaconsLit = []; S.timeOfDay = 16.35; S.weatherLabel = 'Clear skies';
     S.mounted = true; S.horseX = S.x; S.horseZ = S.z;
-    R.camYaw = Math.PI + 0.3; R.camPitch = 0.19; R.camDist = 12.5;
+    R.camYaw = Math.PI + 0.24; R.camPitch = 0.17; R.camDist = 13.5;
   } else if (name === 'map') {
     S.x = 20; S.z = 60; S.heading = 2.6; S.mainStage = 4;
     S.beaconsLit = ['village', 'forest', 'lake']; S.timeOfDay = 15.6;
@@ -1386,7 +1386,7 @@ function stageShot(name) {
   } else if (name === 'dawn') {
     S.x = 143; S.z = -113; S.heading = 2.85; S.mainStage = 6;
     S.beaconsLit = ['village', 'forest', 'lake', 'snow', 'desert'];
-    S.timeOfDay = 17.55; S.weatherLabel = 'Clear skies';
+    S.timeOfDay = 17.25; S.weatherLabel = 'Clear skies';
     R.camYaw = 2.85; R.camPitch = 0.17; R.camDist = 10.5;
     const warden = enemies.find(e => e.type === 'warden');
     if (warden) { warden.x = 150; warden.z = -128; warden.hp = warden.maxHp * 0.72; }
@@ -1419,5 +1419,5 @@ window.__game = {
   saveGame, loadGame, freshState, enemies, npcActors, interactables, pickups,
   setStage(n) { S.mainStage = n; UI.refreshHud(S); },
   killAll(type) { enemies.filter(e => e.type === type && !e.dead).forEach(e => killEnemy(e)); },
-  version: 'embermere-1.5-living-vale', renderer, scene,
+  version: 'embermere-1.6-final-dawn', renderer, scene,
 };
